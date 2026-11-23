@@ -8,7 +8,7 @@ import { WETTER, PROGNOSEN } from '../public/js/scenarios.js';
 
 let fehler = 0;
 const pruefe = (name, ok, text = '') => { if (!ok) fehler++; console.log(`${ok ? 'OK     ' : 'FEHLER '} ${name}${text ? ': ' + text : ''}`); };
-const ALLES = { anlage: ['luefter', 'dach', 'entfeuchter', 'box'], aufbereiter: true };
+const ALLES = { anlage: ['luefter', 'dach', 'entfeuchter', 'box'], aufbereiter: true, eingriffe: ['umschichten', 'luefterHolen', 'auslagern'] };
 
 for (const p of PROGNOSEN.filter((x) => x.plan.siloart === 'belueftung')) {
   const { maehen, zetten, schwaden, ernte, belueftung, belueftungLog, ...setup } = p.plan;

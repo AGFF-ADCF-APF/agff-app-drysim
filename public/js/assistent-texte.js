@@ -413,8 +413,8 @@ export const T = {
   },
   'hs.umschichten': {
     titel: 'Umschichten',
-    einfach: 'Der Greifer mischt das Heu neu: Kamine und feuchte Nester verschwinden. Aber nie bei einem heissen Stock (ab 60 Grad): Mit frischer Luft fängt er Feuer.',
-    fachlich: 'Verdichtete Stellen und feuchte Nester mit Gabel oder Greifer beseitigen (FAT 1982); in der Haupttrocknung den obersten Meter einmal täglich umschichten, um Trocknungskamine zu unterbrechen (LK Salzburg). Heissen Stock niemals selbst abtragen (LK Salzburg).',
+    einfach: 'Der Greifer mischt das Heu neu: Kamine und feuchte Nester verschwinden. In der Praxis macht man das einmal, nach ein bis zwei Tagen. Aber nie bei einem heissen Stock (ab 60 Grad): Mit frischer Luft fängt er Feuer.',
+    fachlich: 'Verdichtete Stellen und feuchte Nester mit Gabel oder Greifer beseitigen (FAT 1982); in der Haupttrocknung den obersten Meter einmal täglich umschichten, um Trocknungskamine zu unterbrechen (LK Salzburg). In der Praxis wird der ganze Stock nach 24 bis 48 Stunden einmal umgeschichtet (Praxisregel). Heissen Stock niemals selbst abtragen (LK Salzburg).',
     lernen: 'einfuellen',
   },
   'hs.feucht': {

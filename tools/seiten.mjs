@@ -214,10 +214,10 @@ ${(() => { const h = fuellhoehe(0.45 * 0.94, 'klein'), d = druckSchaetzung({ hoe
     <ul>
       <li><strong>Gleichmässig verteilen:</strong> Eine lockere und gleichmässige Beschickung ist entscheidend. Verdichtete Stellen werden umströmt und verderben leicht; durch lockere Stellen entweicht die Luft wie durch einen Kamin (Agroscope 2014). Das Futter nie an einer Stelle fallen lassen (LK Salzburg).</li>
       <li><strong>Lüfter läuft beim Beschicken:</strong> Das schränkt das Absetzen ein (Agroscope 2014); spätestens nach einem halben Meter Heu einschalten (LK Salzburg).</li>
-      <li><strong>In Lagen:</strong> Mehrere kleinere Chargen verbessern die Trocknungsleistung (Agroscope 2014). Nach zwei bis drei schönen Belüftungstagen füllt man einen Viertel bis knapp die Hälfte der ersten Menge nach (FAT 1982).</li>
-      <li><strong>Umschichten:</strong> Feuchte Nester und verdichtete Stellen mit Gabel oder Greifer beseitigen (FAT 1982). In der Haupttrocknung hilft es, den obersten Meter einmal täglich umzuschichten (LK Salzburg). Nie bei einem heissen Stock.</li>
+      <li><strong>In Chargen:</strong> Mehrere kleinere Chargen verbessern die Trocknungsleistung (Agroscope 2014). Gemeint ist Heu von einem späteren Einfuhrtag: Nach zwei bis drei schönen Belüftungstagen füllt man einen Viertel bis knapp die Hälfte der ersten Menge nach (FAT 1982). Die Ernte eines Tages kommt auf einmal in die Box.</li>
+      <li><strong>Umschichten:</strong> Feuchte Nester und verdichtete Stellen mit Gabel oder Greifer beseitigen (FAT 1982). In der Haupttrocknung hilft es, den obersten Meter einmal täglich umzuschichten (LK Salzburg). In der Praxis schichtet man den ganzen Stock nach 24 bis 48 Stunden einmal um (Praxisregel). Nie bei einem heissen Stock.</li>
     </ul>
-    <div class="infobox"><p><strong>Im Spiel:</strong> Wer das Heu ablädt, wie es kommt, hat drei ungleiche Säulen: vorne locker und niedrig (Kamin), hinten hoch und dicht (Nest). Das Nest bleibt feucht und schimmelt. Die Heusonde findet es nur, wenn an allen drei Stellen gemessen wird. Umschichten löst es auf. Wer in zwei Lagen einfüllt, muss die zweite Lage rechtzeitig nachfüllen; sie wartet so lange unbelüftet. In der Praxis mäht man dafür an zwei Tagen, im Spiel ist die ganze Parzelle schon gemäht.</p></div>
+    <div class="infobox"><p><strong>Im Spiel:</strong> Wer das Heu ablädt, wie es kommt, hat drei ungleiche Säulen: vorne locker und niedrig (Kamin), hinten hoch und dicht (Nest). Das Nest bleibt feucht und schimmelt. Die Heusonde findet es nur, wenn an allen drei Stellen gemessen wird. Umschichten löst es auf. Nach 24 Stunden erinnert das Spiel daran, den Stock einmal umzuschichten. Im Spiel kommt die ganze Parzelle an einem Tag in die Box; Chargen von mehreren Einfuhrtagen gibt es (noch) nicht.</p></div>
 
     <h3 id="bedienen">Messen, eingreifen und der Ernstfall im Spiel</h3>
     <p>Am Heustock siehst du dauernd nur Zuluft, Abluft, Luftmenge und Strom. Wie warm und wie feucht es im Stock ist, zeigt erst die Heusonde. Der Heumesskalender verlangt in den ersten Tagen eine Messung täglich, mit Messstellen höchstens 1,5 m auseinander (LK Salzburg). Das Ergebnis zeigt im Zeitstrahl, wann ein Problem da war und ob es gemessen wurde.</p>
@@ -560,7 +560,7 @@ const AUFTRAEGE = {
       ziel: szenario('lueftermagnicht').lernziel,
       auftrag: 'Vor dem Zeitraffer den Druckbedarf von Hand schätzen (Stockhöhe × 240 Pa für Kleeheu + 120 Pa Dachabsaugung) und mit der Kennlinie des Standardlüfters vergleichen. Danach im Ergebnis Luftmenge, Zeitstrahl und Kosten ansehen: Was hätten ein starker Lüfter, eine grössere Box oder trockeneres Futter gebracht?' },
     { titel: 'Anlage auslegen und Kosten vergleichen', zeit: '60 Minuten', link: '?niveau=profi&wetter=gewitter&pannen=aus',
-      ziel: 'Lüfter, Warmdach, Entfeuchter und Boxfläche auf Ertrag und Feuchte abstimmen, in Lagen einfüllen, nach Messkalender messen und die Kosten je Tonne Heu begründen.',
+      ziel: 'Lüfter, Warmdach, Entfeuchter und Boxfläche auf Ertrag und Feuchte abstimmen, richtig einfüllen und umschichten, nach Messkalender messen und die Kosten je Tonne Heu begründen.',
       auftrag: 'Drei Runden mit demselben Wetter und verschiedenen Anlagen spielen (zum Beispiel kleine Box mit starkem Lüfter gegen passende Box mit Warmdach). Im Ergebnis die Preise anpassen und die Kosten je Tonne vergleichen. Ohne «pannen=aus» im Link kommt eine Panne dazu (Stromausfall oder Sicherung), für alle in der Klasse dieselbe.' },
   ],
 };

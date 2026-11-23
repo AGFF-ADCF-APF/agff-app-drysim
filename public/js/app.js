@@ -453,9 +453,10 @@ function starteSpiel({ einstellungen, sz, wetterRef = null, plan = null, tipp = 
 
 // ---------- Einfüllen: Schritt zwischen Einfahren und Belüften (Dialog). Die Wahl gehört zu den Einstellungen der Runde
 // und wird mit ihnen gesichert. Im Einstieg wird automatisch richtig eingefüllt.
+// Die ganze Ernte kommt immer auf einmal in die Box. Die Wahl «In zwei Lagen» (die Hälfte derselben Ernte wartet locker
+// ausgebreitet) gibt es seit 24.11.2026 nicht mehr: So arbeitet in der Praxis niemand (Auftraggeber). Das Modell kann es
+// weiterhin (einfuellen.lagen = 2, Nachfüllen), damit gesicherte Runden gültig bleiben.
 const EF_OPTIONEN = {
-  lagen: [{ wert: 1, titel: 'Alles auf einmal', text: 'Die ganze Ernte kommt jetzt in die Box.' },
-    { wert: 2, titel: 'In zwei Lagen', text: 'Jetzt die Hälfte. Der Rest wartet locker ausgebreitet und kommt nach zwei bis drei Belüftungstagen obendrauf (Knopf «Nachfüllen»).' }],
   verteilen: [{ wert: true, titel: 'Gleichmässig verteilen', text: 'Eine Stunde mehr Arbeit: überall gleich hoch und locker.' },
     { wert: false, titel: 'Abladen, wie es kommt', text: 'Geht schnell. An der Abladestelle liegt das Heu höher und dichter.' }],
   start: [{ wert: 'sofort', titel: 'Lüfter läuft beim Einfüllen', text: 'Die Luft hält das Heu locker und kühl.' },
@@ -737,7 +738,7 @@ function musterAnbieten() {
       const { res, sz, einstellungen } = ctx0;
       m.zeige(box, {
         res, sz, einstellungen, wetter: stundenwetter(sz), wetterRef: einstellungen.wetterRef ?? null,
-        erlaubt: { anlage: zeigt('belueftung.anlage', einstellungen.niveau ?? niveau()) ?? [], aufbereiter: true },
+        erlaubt: { anlage: zeigt('belueftung.anlage', einstellungen.niveau ?? niveau()) ?? [], aufbereiter: true, eingriffe: zeigt('belueftung.eingriffe', einstellungen.niveau ?? niveau()) ?? [] },
         abspielen: (plan) => spieleMuster(ctx0, plan),
       });
     });

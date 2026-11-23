@@ -40,8 +40,9 @@ export const TABELLE = {
     feld: { ampel: false, vorschlag: false, zahlen: true, profi: true },
     ergebnis: { karten: ['einstieg', 'praxis', 'profi'], kurz: false, zahlen: true, rueckblick: true, rechenweg: true, export: true, aufgaben: true },
     assistent: { stufe: 'fachlich', nurAufWunsch: true },                  // Traktor meldet sich nur auf Wunsch
-    // Alles wählen mit Kennlinie und Kosten, Lagen und Nachfüllen, Messraster und Messkalender, Auslagern, Pannen; nur Messwerte
-    belueftung: { steuerung: 'praxis', anzeige: 'zahlen', aufgabe: 'wasserentzug', anlage: ['luefter', 'dach', 'entfeuchter', 'box'], kennlinie: true, einfuellen: ['verteilen', 'start', 'lagen'], messen: 'raster',
+    // Alles wählen mit Kennlinie und Kosten, Messraster und Messkalender, Auslagern, Pannen; nur Messwerte.
+    // Nachfüllen nur noch für gesicherte Runden mit zwei Lagen (Knopf erscheint nur dann)
+    belueftung: { steuerung: 'praxis', anzeige: 'zahlen', aufgabe: 'wasserentzug', anlage: ['luefter', 'dach', 'entfeuchter', 'box'], kennlinie: true, einfuellen: ['verteilen', 'start'], messen: 'raster',
       eingriffe: ['umschichten', 'luefterHolen', 'auslagern', 'nachfuellen'], ernstfall: 'werte', pannen: true, kosten: true, karten: 'alle' },
   },
 };

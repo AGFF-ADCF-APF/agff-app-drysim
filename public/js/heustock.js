@@ -2,7 +2,7 @@
 // (Tempo, Pause, ruhiger Modus). Die Spieler schalten den Lüfter (aus, Dauer, Intervall), die Warmluft vom Dach
 // und den Entfeuchter. Die Entscheidungen werden als Protokoll gesichert und lassen sich exakt nachspielen.
 // Was eine Anlage hat und was der Bildschirm zeigt, steuert `optionen` (dach, entfeuchter, rechnen), z. B. je Niveau.
-import { Heustock, spieleBelueftungNach, OPTIONEN, ANLAGE, LUFT, BETRIEB, SCHALTER, ERNSTFALL, PROTOKOLL_VERSION, LUEFTER, SAEULEN, EINGRIFF, NACHRUESTEN, uAusTs } from './belueftung.js';
+import { Heustock, spieleBelueftungNach, OPTIONEN, ANLAGE, LUFT, BETRIEB, SCHALTER, ERNSTFALL, PROTOKOLL_VERSION, LUEFTER, SAEULEN, EINGRIFF, NACHRUESTEN, UMSCHICHTEN_PRAXIS, uAusTs } from './belueftung.js';
 import { spieleNach } from './model.js';
 import { stundenwetter } from './weather.js';
 import { wetterSymbol, stundenSymbol } from './icons.js';
@@ -288,6 +288,9 @@ export class HeustockSpiel {
     if (p?.f > 0 && zs.luftAnteil < 0.9 && !this.ampel) einmal('luftwenig', `${t}: Der ${LUEFTER[zs.luefter].name} schafft nur ${z(zs.luftAnteil * 100)} % der Soll-Luftmenge: Der Stock ist zu hoch, zu dicht oder zu nass.${this.eingriffe.includes('luefterHolen') ? ' Stärkeren Lüfter holen oder Höhe wegnehmen?' : ''}`, true, 'hs.luft');
     if (s.nachgeruestet && alt.luefter !== 'stark' && zs.luefter === 'stark') einmal('luefterda', `${t}: Der stärkere Lüfter ist da und läuft: ${z(zs.luftAnteil * 100)} % der Soll-Luftmenge.`, true);
     if (zs.warte && seit === EINGRIFF.nachfuellenAb) einmal('lage2', `${t}: Zwei Belüftungstage sind um. Die zweite Lage (${z(zs.warte.tonnen, 1)} t) wartet noch: Ist die untere Lage angetrocknet, kannst du nachfüllen.`, true, 'hs.nachfuellen');
+    // Praxisregel (Auftraggeber, 24.11.2026): nach 24 bis 48 Stunden den ganzen Stock einmal umschichten
+    if (seit === UMSCHICHTEN_PRAXIS[0] && this.moeglich('umschichten') && !s.umgeschichtet && zs.temp < ERNSTFALL.vorinfo && !this.abspielen)
+      einmal('umschichten-praxis', `${t}: Seit ${UMSCHICHTEN_PRAXIS[0]} Stunden wird belüftet. In der Praxis schichtet man den ganzen Stock nach ${UMSCHICHTEN_PRAXIS[0]} bis ${UMSCHICHTEN_PRAXIS[1]} Stunden einmal um: Kamine und Nester lösen sich auf, das Heu liegt wieder locker.`, false, 'hs.umschichten');
     if (s.hauptBei === s.t) einmal('haupt', this.ampel ? `${t}: Das Gröbste ist geschafft – auch die oberste Schicht ist fast trocken. Jetzt nur noch ab und zu belüften.` : `${t}: Haupttrocknung geschafft – auch die oberste Schicht hat 80 % TS (nach ${z(seit)} Stunden). Jetzt nur noch nachbelüften.`, true, 'hs.haupt');
     if (seit === 80 && s.hauptBei == null) einmal('80h', this.ampel ? `${t}: Schon über drei Tage – das Heu sollte jetzt fast trocken sein. Die oberste Schicht ist noch feucht.` : `${t}: 80 Stunden – die Haupttrocknung sollte jetzt vorbei sein (LK Salzburg). Die Abluft ist noch feucht: Oben im Stock ist das Heu noch nicht trocken.`, true);
     if (p?.f > 0 && p.dachK > 1 && !this.gemeldet.has('dach')) einmal('dach', `${t}: Die Sonne wärmt das Dach: Die Zuluft ist ${z(p.dachK, 1)} °C wärmer und nimmt mehr Wasser auf.`, false, 'hs.dach');

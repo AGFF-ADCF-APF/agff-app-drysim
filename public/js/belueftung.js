@@ -203,6 +203,9 @@ const UNGLEICH = (() => { const rho = [65, ANLAGE.dichte, 91], h = [0.8, 1, 1.2]
 // Übertemperatur, der beim Umschichten entweicht.
 // warteKuehl = das wartende Heu der zweiten Lage liegt locker und dünn ausgebreitet (LK Salzburg S. 23) und gibt seine
 // Wärme viel schneller ab als ein Stock (Anteil der Übertemperatur je Stunde).
+// Praxisregel des Auftraggebers (24.11.2026, ohne Quelle in den Unterlagen): Der ganze Stock wird nach 24 bis 48 Stunden
+// Belüftung einmal umgeschichtet. Ticker-Hinweis am Heustock, Zeitpunkte der Musterlösungen.
+export const UMSCHICHTEN_PRAXIS = [24, 48];
 export const EINGRIFF = { sperre: 3, nachfuellenAb: 48, last: 0.04, greiferDichte: 65, broeckel: 0.01, abkuehlen: 0.5, warteKuehl: 0.15 };
 // Arbeitszeit in Stunden je Handlung (Annahmen, für die Kosten)
 // Nachrüsten: den stärkeren Lüfter holen und anschliessen, 4 Arbeitsstunden (Annahme); er läuft nach der Wartezeit.

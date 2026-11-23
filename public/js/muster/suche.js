@@ -1,16 +1,17 @@
 // Musterlösungen für angemeldete Superuser (Konzept Heubelüftung, Abschnitt 11): deterministische Suche über die
 // Entscheide einer Runde mit Belüftungsheu. Gleiches Wetter, gleiche Wiese, gleiches Niveau; gesucht werden
-// Mähzeitpunkt, Aufbereiter, Zetten, Schwaden, Einführen, Anlage (soweit das Niveau sie wählen lässt) und der Betrieb
-// des Lüfters. Raster mit Verfeinerung, kein Beweis des Optimums: Die Ergebnisse heissen «beste gefundene Variante».
+// Mähzeitpunkt, Aufbereiter, Zetten, Schwaden, Einführen, Anlage (soweit das Niveau sie wählen lässt), der Betrieb
+// des Lüfters und einmal Umschichten nach 24, 36 oder 48 Stunden (Praxisregel, wo das Niveau Umschichten kennt). Raster mit Verfeinerung, kein Beweis des Optimums: Die Ergebnisse heissen «beste gefundene Variante».
 // Wird erst nach bestätigter Sitzung nachgeladen (app.js) und steht nicht im Service-Worker-Cache (tools/seiten.mjs).
 import { spieleNach, SILOARTEN } from '../model.js';
+import { UMSCHICHTEN_PRAXIS } from '../belueftung.js';
 // Wie START in game.js (Tag 1, 05:00); nicht von dort importiert, weil game.js die Seite braucht (kein DOM im Worker)
 const START = 5;
 
 // Bedingung für die günstigste Variante (Annahme, Konzept 11: «Qualität mindestens gut»): lagerfähig am Ende der
 // Belüftung, kein Schimmel, kein Brand oder Abbruch, Heuqualität Note 1 oder 2.
 export const GUENSTIG_BEDINGUNG = { noteMax: 2, schimmel: 'kein' };
-export const SUCHE_VERSION = 1;
+export const SUCHE_VERSION = 2; // 2: mit Umschichten (24.11.2026)
 
 const AUFBEREITER = ['walzen', 'ohne', 'zinken', 'buerste'];
 const SONDE_UM = 8; // Heusonde täglich um 8 Uhr (Messkalender LK Salzburg: in den ersten Tagen täglich)
@@ -113,7 +114,8 @@ export function suche({ setup, wetter, erlaubt = {}, vorgaben = [], fortschritt 
       maehen: o.maehen, zetten: o.zetten, schwaden: o.schwaden ?? o.ernte - 2, ernte: o.ernte,
       einstellungen: { aufbereiter: o.aufbereiter ?? setup.aufbereiter, schnitthoehe: o.schnitthoehe ?? 7, zetterHoehe: 3, schwaderHoehe: 3, ablage: 85, anlage: a, einfuellen: einfBasis },
       betrieb: { luefter: o.luefter ?? 'intervall', dach: hatDach(a), entfeuchter: hatEntf(a) && !!o.entfeuchterEin },
-      heustockLog: sondenLog(o.ernte),
+      heustockLog: [...sondenLog(o.ernte), ...(o.umschichten ? [{ t: o.ernte + o.umschichten, art: 'umschichten' }] : [])],
+      umschichten: o.umschichten ?? null,
     };
   };
   // Vorgaben zuerst: Die Musterlösung ist nie schlechter als sie
@@ -141,6 +143,7 @@ export function suche({ setup, wetter, erlaubt = {}, vorgaben = [], fortschritt 
   // Stufe 2: Verfeinerung der besten Kandidaten (Anlage, Betrieb, Aufbereiter, Zeiten), bis nichts mehr besser wird
   const anlageWahl = [];
   const felder = erlaubt.anlage ?? [];
+  const umschichtenErlaubt = (erlaubt.eingriffe ?? []).includes('umschichten');
   const opt = { luefter: ['standard', 'stark'], dach: [true, false], entfeuchter: [false, true], box: ['passend', 'klein', 'gross'] };
   const kombis = (i, acc) => {
     if (i === felder.length) { anlageWahl.push(acc); return; }
@@ -149,7 +152,7 @@ export function suche({ setup, wetter, erlaubt = {}, vorgaben = [], fortschritt 
   kombis(0, {});
   const nachbarn = (plan) => {
     const o = { maehen: plan.maehen, zetten: plan.zetten, ernte: plan.ernte, schwaden: plan.schwaden, aufbereiter: plan.einstellungen.aufbereiter, anlage: plan.einstellungen.anlage,
-      luefter: plan.betrieb.luefter, entfeuchterEin: plan.betrieb.entfeuchter, schnitthoehe: plan.einstellungen.schnitthoehe };
+      luefter: plan.betrieb.luefter, entfeuchterEin: plan.betrieb.entfeuchter, schnitthoehe: plan.einstellungen.schnitthoehe, umschichten: plan.umschichten };
     const out = [];
     for (const a of anlageWahl) out.push({ ...o, anlage: { ...o.anlage, ...a } });
     for (const luefter of ['intervall', 'dauer']) for (const entfeuchterEin of [false, true]) out.push({ ...o, luefter, entfeuchterEin });
@@ -157,6 +160,7 @@ export function suche({ setup, wetter, erlaubt = {}, vorgaben = [], fortschritt 
     for (const dt of [-1, 1]) out.push({ ...o, schwaden: o.schwaden + dt });
     if (erlaubt.aufbereiter !== false) for (const aufbereiter of AUFBEREITER) out.push({ ...o, aufbereiter });
     out.push({ ...o, schnitthoehe: o.schnitthoehe === 7 ? 8 : 7 });
+    if (umschichtenErlaubt) for (const umschichten of [null, UMSCHICHTEN_PRAXIS[0], (UMSCHICHTEN_PRAXIS[0] + UMSCHICHTEN_PRAXIS[1]) / 2, UMSCHICHTEN_PRAXIS[1]]) out.push({ ...o, umschichten });
     return out.map(planVon);
   };
   for (let runde = 0; runde < 4; runde++) {
