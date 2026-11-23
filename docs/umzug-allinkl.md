@@ -9,7 +9,7 @@ Neu: https://app.graswachstum.ch/heureka/ auf all-inkl (Apache, PHP 8.4), gleich
 |---|---|---|
 | Auslieferung, Kopfzeilen | `nginx.conf` | `public/.htaccess` (gleiche CSP, nosniff, Referrer-Policy, Cache-Regeln) |
 | Links Futterrechner, Heutrocknung, Quellen-PDFs | relativ `../futter/`, `../drywatch/` | absolut `https://apps.graswachstum.ch/…` (Konstante `APPS` in `tools/seiten.mjs`) |
-| Mediathek | Skript, CSS, Liste direkt aus futter | Kopie in `public/mediathek/`; `tools/seiten.mjs` zieht sie nach, wenn futter daneben liegt (`/opt/stacks/agff-apps/futter/static/v2/`) |
+| Mediathek | Skript, CSS, Liste direkt aus futter | Kopie in `public/mediathek/`; `tools/seiten.mjs` zieht sie nach, aus dem Futter-Repo (`~/git/agff-app-futterwert/static/v2/`, über `tools/seiten.sh`) |
 | Musterlösungen | Admin-Sitzung von Futter v2 (`/futter/v2/api/admin/ich`) | eigene Anmeldung mit dem AGFF-Konto: `public/konto.php`, client `heureka`, Rechte `heureka.teacher` oder `heureka.admin` |
 | Testumgebung | – | https://dev-app.graswachstum.ch/heureka/ hinter dem Tor (jedes AGFF-Konto) |
 | Daten im Browser | localStorage von apps.graswachstum.ch | neue Herkunft: gespeicherte Runden, Niveau und lokale Rangliste kommen **nicht** mit |

@@ -13,7 +13,7 @@ Für den Wettkampf bekommen alle dasselbe Wetter, entweder eine feste Wetterlage
 
 ## Aufbau
 
-Statische Seite ohne Build-Schritt (ES-Module), ausgeliefert mit nginx hinter Traefik.
+Statische Seite ohne Build-Schritt (ES-Module), ausgeliefert von Apache auf all-inkl (Kopfzeilen in `public/.htaccess`); einziger Server-Teil ist `public/konto.php` für die Anmeldung.
 
 Ablauf im Spiel: Start → Einsatz planen (Wetter, Wiese, Maschinen, Silo) → Spielfeld (die Uhr läuft, Tempo wählbar; Mähen, Zetten, Schwaden und Einfahren per Knopf; Pause bei Regen, Zielbereich, „zu trocken“) → bei Belüftungsheu «Am Heustock» → Silo öffnen (Punkte, Sterne, Abzeichen, Erklär-Karten, Rückblick). Die Prognose-Wette nutzt dasselbe Spielfeld im Zeitraffer mit vorgegebenem Plan.
 
@@ -200,18 +200,18 @@ Abweichung zum Konzept (Entscheid des Auftraggebers vom 23.11.2026): Der Entfeuc
 - **Suche** (`muster/suche.js`, im Web Worker): Raster über Mähzeitpunkt (Tag 1–3, 9/10/11/13 Uhr), Aufbereiter, drei Zettmuster und Einführzeiten im Zielbereich (aus einem Probelauf), dann Verfeinerung (Anlage soweit das Niveau sie wählen lässt, Lüfter Intervall oder Dauer, Entfeuchter, Zeiten ±1–2 h, alle Aufbereiter, Stoppelhöhe 7/8 cm), bis nichts mehr besser wird. Fest: gleichmässig verteilt, Lüfter beim Einfüllen an, Heusonde täglich um 8 Uhr. Wiese, Wetter (mit Gewitter und Pannen) und Niveau wie in der Runde. Die Feldzeiten der eigenen Runde sind ein Startpunkt. Rund 100 bis 800 Varianten, unter 2 s. Ergebnis je Runde im Browser gespeichert (`drysim-muster:…`).
 - **Abspielen:** Das Protokoll läuft im normalen Spielbild im Zeitraffer durch (Feld, dann Heustock), mit Pause und Tempo; nichts wird gesichert, danach zurück zum Ergebnis.
 - **Schutz, ehrlich benannt:** Der Code ist öffentlich und rechnet im Browser. Die Anmeldung verhindert nur, dass Lernende die Musterlösung angeboten bekommen. `js/muster/` wird erst nach bestätigter Sitzung nachgeladen, steht nicht im Service-Worker-Cache, und der Service Worker lässt die Sitzungsabfrage und `js/muster/` durch. Musterlösungen kommen nie in die Rangliste.
-- **Geprüft:** `test/muster.mjs` (alle Szenarien mit Belüftungsheu). Im Browser nur mit einer Attrappe der Sitzungsabfrage (Playwright, Service Worker dafür gesperrt): angemeldet, nicht angemeldet, Netzfehler, und ohne Attrappe gegen den lokalen nginx (404). Die echte Abfrage gegen Futter v2 auf apps.graswachstum.ch ist nicht geprüft.
+- **Geprüft:** `test/muster.mjs` (alle Szenarien mit Belüftungsheu). Im Browser mit einer Attrappe der Sitzungsabfrage (Playwright, Service Worker dafür gesperrt): angemeldet, nicht angemeldet, Netzfehler. `konto.php` mit `test/konto/test.sh` (beide Betriebsarten). Live von aussen geprüft bis zum Anmeldeformular und `anmelden/ich` ohne Sitzung (23.11.2026); der Rückweg mit Lehrpersonen-Konto bis zur Karte «Musterlösungen» ist noch nicht bestätigt.
 
 ## Offen / im Büro weiterentwickeln
 
-- [ ] Musterlösungen: Kursleitende ohne Admin-Sitzung sehen sie nicht (braucht ein eigenes Recht in der zentralen Anmeldung, Konzept 11). Die Suche ist kein Beweis des Optimums; Eingriffe (Umschichten, Nachfüllen) und zwei Lagen werden nicht gesucht. Lokal hinter dem Proxy meldet der Browser einen 404 auf die Sitzungsabfrage in der Konsole, auf apps.graswachstum.ch nicht.
+- [ ] Musterlösungen: Die Suche ist kein Beweis des Optimums; Eingriffe (Umschichten, Nachfüllen) und zwei Lagen werden nicht gesucht. Anmeldung live mit Lehrpersonen-Konto noch bestätigen (siehe «Geprüft»). Erledigt seit dem Umzug: eigenes Recht `heureka.teacher` in der zentralen Anmeldung.
 
 - [ ] Betriebe, Fläche und Arbeitszeit: Konzept in `docs/konzept-betriebe-flaeche-arbeit.md` (Stand 23.11.2026), offene Entscheide in Abschnitt 13
 
 - [ ] Parameter mit Fachleuten kalibrieren: Trocknung mit Schweizer Messreihen (Gras statt Luzerne, Agroscope/AGFF) prüfen, Atmung, Bröckelverluste, Buttersäure-Ansatz; Werte des Aufbereiters mit Zinken und Bürste mit Versuchsdaten abgleichen
 - [ ] DLG-Punktetabelle mit dem Originalschlüssel 2006 abgleichen (Essigsäure- und pH-Stufen sind vereinfacht); evtl. Schweizer Sinnenprüfung als zweite Sicht
 - [ ] Aufbereiter vs. Wachsschicht: Im Modell beschleunigt er die kutikuläre Phase (Stomata sind nach ca. 1 h ohnehin zu), dafür nimmt das Futter mehr Wasser auf und es wird mehr ausgewaschen. Konkrete Maschine (Werbeaussage „zerstört Wachsschicht“) mit Versuchsdaten prüfen
-- [ ] Wettkampf über mehrere Geräte: Rangliste ist nur lokal im Browser → Klassenraum mit Code auf dem Server (z.B. über Konto/Kurs aus Futter v2). Offene Entscheidung: Datenschutz (Namen), Missbrauchsschutz bei öffentlichem Schreibzugriff, Aufbewahrung
+- [ ] Wettkampf über mehrere Geräte: Rangliste ist nur lokal im Browser → Klassenraum mit Code auf dem Server (z.B. mit der AGFF-Anmeldung wie `konto.php`). Offene Entscheidung: Datenschutz (Namen), Missbrauchsschutz bei öffentlichem Schreibzugriff, Aufbewahrung
 - [ ] Weitere Entscheidungen: Häcksellänge, Verdichtung, Siliermittel, Zudecken; Schwadbreite
 - [ ] Wetter: echte Vorhersage/Messdaten (MeteoSchweiz) als Szenario-Quelle
 - [ ] Grafik: Illustrationen (Feld, Maschinen) – derzeit nur SVG-Diagramm; KI-Bilder oder Grafiker
