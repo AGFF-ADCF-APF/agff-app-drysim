@@ -66,7 +66,7 @@ docker run --rm -v "$PWD":/app -w /app node:22-alpine node tools/seiten.mjs
 ```
 
 - **Offline:** Service Worker (aus `tools/seiten.mjs`) lädt alle Dateien vorab; die App startet auch ohne Netz.
-- `sitemap.xml` liegt unter `/heureka/`. Ein `robots.txt` müsste auf `apps.graswachstum.ch` im Wurzelverzeichnis liegen (gehört nicht zu dieser App).
+- `sitemap.xml` liegt unter `/heureka/`. Ein `robots.txt` müsste auf `app.graswachstum.ch` im Wurzelverzeichnis liegen (gehört nicht zu dieser App).
 
 ## Niveaus: Einstieg, Praxis, Profi (seit 22.11.2026)
 

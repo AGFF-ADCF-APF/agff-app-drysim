@@ -15,8 +15,10 @@ import { QUELLE_FAT, QUELLE_TOPAGRAR, QUELLE_KOELN, QUELLE_HUMBERT } from '../pu
 import { BEGRIFFE } from '../public/js/begriffe.js';
 import { TABELLE as NIVEAUS } from '../public/js/niveau.js';
 
-// Die anderen AGFF-Apps (Futterrechner, Heutrocknung) laufen weiter auf dem Home-Server; Heureka liegt auf app.graswachstum.ch
+// Heutrocknung (drywatch) läuft weiter auf dem Home-Server (apps.graswachstum.ch); die Futterbeurteilung liegt seit 24.11.2026
+// wie Heureka auf app.graswachstum.ch (apps.graswachstum.ch/futter/v2/ ist nur noch die alte Kopie mit «Daten mitnehmen»)
 const APPS = 'https://apps.graswachstum.ch';
+const FUTTER = 'https://app.graswachstum.ch/futter/';
 
 // Mediathek-Kopie aus futter nachziehen (nur wenn futter erreichbar ist; sonst bleibt die committete Kopie).
 // Gesucht in: MEDIATHEK_QUELLE, /futter/static/v2/ (Einbindung im Container, tools/seiten.sh), ../../futter/static/v2/ (daneben)
@@ -35,7 +37,7 @@ const APPS = 'https://apps.graswachstum.ch';
   }
 }
 
-const BASIS = 'https://apps.graswachstum.ch/heureka/';
+const BASIS = 'https://app.graswachstum.ch/heureka/';
 const HEUTE = new Date().toISOString().slice(0, 10);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const zahl = (x) => String(x).replace('.', ',');
@@ -87,7 +89,7 @@ ${inhalt}
       <a href="${hoch}lernen.html">Begriffe und Hintergründe</a>
       <a href="${hoch}szenario/bilderbuch.html">Szenarien</a>
       <a href="${hoch}unterricht.html">Für Lehrpersonen</a>
-      <a href="${APPS}/futter/v2/">Futterrechner</a>
+      <a href="${FUTTER}">Futterbeurteilung</a>
       <a href="${APPS}/drywatch/">Heutrocknung</a>
       <a href="https://www.agff.ch" rel="noopener">AGFF</a>
     </nav>
