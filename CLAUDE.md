@@ -1,24 +1,25 @@
-# agff-app-drysim (Heureka) – Regeln für Claude
+# agff-app-drysim (Heureka)
 
-Heureka, Lernspiel Futterkonservierung (Silage und Heu): statische Seite mit ES-Modulen (`public/js`), ohne Build-Schritt.
-Live https://app.graswachstum.ch/heureka/ (all-inkl), Test https://dev-app.graswachstum.ch/heureka/ (hinter dem Tor).
-Kein Grav-Projekt; die Regeln aus `~/git/CLAUDE.md` zu Datenschutz, Deploy, Pushes und Commits gelten trotzdem.
-Das Repo ist **öffentlich** (`.push-erlaubt`: oeffentlich *): keine Zugangsdaten, Kontonamen des Hostings, Personen- oder Betriebsdaten.
+**Zweck:** Lernspiel Futterkonservierung (Silage, Heu), statische Seite mit ES-Modulen, ohne Build. Live
+app.graswachstum.ch/heureka/, dev dev-app.graswachstum.ch/heureka/ (hinter dem Tor). Repo öffentlich. Kein Grav-Projekt;
+Datenschutz, Deploy, Pushes und Commits nach `~/git/CLAUDE.md`. Einzelheiten und Entscheide: `docs/regeln.md`, `README.md`.
 
-- **Arbeitsordner ist dieser hier** (`~/git/agff-app-drysim`, seit 23.11.2026). `/opt/stacks/agff-apps/agff-drysim` auf dem
-  Home-Server betreibt nur noch den Container `agff-drysim`, der apps.graswachstum.ch/heureka/ und /drysim/ mit 301 auf die neue
-  Adresse weiterleitet und den alten Service Worker abmeldet (`umzug/`, bis Mitte 2027). Dort nicht mehr entwickeln.
-- **Sprache:** Benutzertexte, Kommentare und Doku auf Deutsch (Schweizer Schreibweise, «ss»).
-- **Fachliches:** keine Zahlen oder Regeln erfinden; Unbelegtes als Annahme kennzeichnen (README «Offen»). Messwerte aus
-  Veröffentlichungen in `public/js/versuche.js` mit Quelle.
-- **Kein Daten-Backend:** Spielstände und Rangliste nur im Browser (localStorage `drysim-…`, Namen nie ändern). Einziger
-  Server-Teil ist `public/konto.php`: Anmeldung mit dem AGFF-Konto (SSO agff-familie, client `heureka`) nur für die
-  Musterlösungen (Rechte `heureka.teacher`, `heureka.admin`); auf dev zusätzlich das Tor vor allem. Nur der öffentliche
-  Schlüssel gehört in `konfig.php` auf dem Server (nie überschreiben, nicht in git).
-- **Nach Änderungen an Inhalten:** `tools/seiten.sh` (erzeugt lernen.html, unterricht.html, szenario/*.html, sitemap.xml, sw.js
-  und zieht die Mediathek aus futter nach, ~/git/agff-app-futterwert/static/v2) und `tools/test.sh` – beides grün vor jedem Commit. Erzeugte Dateien mitcommitten.
-- **Deploy:** `tools/deploy-allinkl.sh --dev` darf Claude ohne Einzelfrage ausführen (aus dem letzten Commit, mit Sicherung).
-  Live nur nach Martins ausdrücklichem Ja im Chat für genau diesen Deploy, dann `--live --ja` (keine Terminal-Eingabe mehr,
-  Entscheid Martin 24.11.2026). SSH-Ziel steht in `tools/deploy-ziel.lokal` (nicht in git).
-- **Pushes:** nur auf Auftrag, nach Prüfung auf sensible Daten.
-- **Commits:** Autor Martin Zbinden; Attribution laut Sitzung.
+**Einstiegspunkte**
+- `public/index.html` (von Hand), `public/js/app.js` Spiel, `model.js` Modell, `scenarios.js`, `belueftung.js`, `heustock.js`
+- `tools/seiten.mjs` erzeugt `lernen.html`, `unterricht.html`, `szenario/*.html`, `sitemap.xml`, `sw.js`
+- `public/konto.php` einziger Server-Teil (AGFF-Login für Musterlösungen); `test/`
+
+**Befehle**
+- `tools/seiten.sh` nach jeder Inhaltsänderung, erzeugte Dateien mitcommitten
+- `tools/test.sh`: grün vor jedem Commit (zusammen mit `seiten.sh`)
+- `tools/deploy-allinkl.sh --dev` (erlaubt); `--live --trocken`; `--live --ja` nur nach Martins Ja
+
+**Abhängigkeiten:** Node und PHP nur im Container; AGFF-Login (client `heureka`, Rechte `heureka.teacher`, `heureka.admin`);
+Mediathek-Kopie aus `~/git/agff-app-futterwert/static/v2`; `public/agff-apps.js` erzeugt aus `heimserver-werkzeuge/apps/leiste`.
+
+**Fallstricke**
+- Deploy nimmt immer den letzten Commit: vor live mit `--trocken` prüfen, was ältere Commits mitbringen
+- Keine Zahlen oder Regeln erfinden; Unbelegtes als Annahme kennzeichnen (README «Offen»)
+- localStorage `drysim-…` nie umbenennen; kein Daten-Backend
+- `konfig.php` auf dem Server nie überschreiben; SSH-Ziel nur in `tools/deploy-ziel.lokal` (nicht in git)
+- Öffentliches Repo: keine Zugangsdaten, Kontonamen, Personen- oder Betriebsdaten; `agff-apps.js` nie von Hand ändern
