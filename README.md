@@ -44,7 +44,7 @@ Ablauf im Spiel: Start → Einsatz planen (Wetter, Wiese, Maschinen, Silo) → S
 # Arbeitsordner: ~/git/agff-app-drysim (Regeln in CLAUDE.md)
 tools/seiten.sh                               # Seiten, Sitemap, Service Worker erzeugen; Mediathek aus futter nachziehen
 tools/test.sh                                 # alle Prüfungen (Modell, Spiel, Anmeldung konto.php)
-tools/deploy-allinkl.sh --dev                 # all-inkl Testumgebung (aus dem letzten Commit); live: --live (Eingabe «live»)
+tools/deploy-allinkl.sh --dev                 # all-inkl Testumgebung (aus dem letzten Commit); live: --live --ja (nur nach Martins Ja)
 # Home-Server /opt/stacks/agff-apps/agff-drysim: nur noch Weiterleitung (umzug/), docker compose up -d --build
 ```
 

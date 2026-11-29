@@ -18,7 +18,7 @@ Das Repo ist **öffentlich** (`.push-erlaubt`: oeffentlich *): keine Zugangsdate
 - **Nach Änderungen an Inhalten:** `tools/seiten.sh` (erzeugt lernen.html, unterricht.html, szenario/*.html, sitemap.xml, sw.js
   und zieht die Mediathek aus futter nach, ~/git/agff-app-futterwert/static/v2) und `tools/test.sh` – beides grün vor jedem Commit. Erzeugte Dateien mitcommitten.
 - **Deploy:** `tools/deploy-allinkl.sh --dev` darf Claude ohne Einzelfrage ausführen (aus dem letzten Commit, mit Sicherung).
-  Live (`--live`) nur nach ausdrücklichem Ja für genau diesen Deploy; Claude startet den Befehl höchstens im Terminal-Tab,
-  die Bestätigung «live» tippt Martin selbst. SSH-Ziel steht in `tools/deploy-ziel.lokal` (nicht in git).
+  Live nur nach Martins ausdrücklichem Ja im Chat für genau diesen Deploy, dann `--live --ja` (keine Terminal-Eingabe mehr,
+  Entscheid Martin 24.11.2026). SSH-Ziel steht in `tools/deploy-ziel.lokal` (nicht in git).
 - **Pushes:** nur auf Auftrag, nach Prüfung auf sensible Daten.
 - **Commits:** Autor Martin Zbinden; Attribution laut Sitzung.

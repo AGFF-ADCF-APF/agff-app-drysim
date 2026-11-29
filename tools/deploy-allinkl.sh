@@ -10,11 +10,12 @@
 #   (eine Zeile, in .gitignore) oder in der Umgebungsvariable HEUREKA_SSH_ZIEL. <Konto> = /www/htdocs/<Kontoname>.
 #
 # Dev: ohne Einzelfrage erlaubt (~/git/CLAUDE.md), mit Sicherung des Dev-Stands; ohne gültigen Sperr-Block auf dev-app nie.
-# Live: NUR nach ausdrücklichem Ja für genau diesen Deploy; das Skript verlangt die Eingabe «live» im Terminal, die ein Mensch tippt.
+# Live: NUR nach Martins ausdrücklichem Ja (im Chat) für genau diesen Deploy, dann mit --ja (keine Terminal-Eingabe mehr,
+#   Entscheid Martin 24.11.2026, wie agff-app-pratum/werkzeuge/deploy-allinkl.sh); ohne --ja bricht es ab. --trocken braucht kein --ja.
 #
 # Aufruf:
 #   tools/deploy-allinkl.sh --dev einrichten | --dev [--trocken]
-#   tools/deploy-allinkl.sh --live einrichten | --live [--trocken]
+#   tools/deploy-allinkl.sh --live --ja [einrichten] | --live --trocken
 # Der Code kommt immer aus dem letzten Commit (git archive), nie aus dem Arbeitsordner.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -30,9 +31,11 @@ esac
 DOCROOT=$W/$HOST
 SICHERUNGEN=$APP-sicherungen
 AKTION=deploy
+JA=""
 while [ $# -gt 0 ]; do
   case "$1" in
     einrichten|--trocken) AKTION=$1; shift ;;
+    --ja) JA=1; shift ;;
     *) echo "Unbekannt: $1"; exit 1 ;;
   esac
 done
@@ -40,9 +43,7 @@ STEMPEL=$(date +%Y%m%d-%H%M%S)
 exec 9>"${TMPDIR:-/tmp}/heureka-$UMGEBUNG-deploy.lock"
 flock -w 600 9
 if [ "$UMGEBUNG" = live ] && [ "$AKTION" != --trocken ]; then
-  [ -t 0 ] || { echo "Abgebrochen: Live-Deploy nur nach ausdrücklichem Ja, die Bestätigung braucht ein Terminal."; exit 1; }
-  read -r -p "LIVE (https://$HOST/$PFAD, $AKTION). Zur Bestätigung «live» eintippen: " antwort
-  [ "$antwort" = live ] || { echo "Abgebrochen."; exit 1; }
+  [ -n "$JA" ] || { echo "Abgebrochen: Live-Deploy nur nach Martins ausdrücklichem Ja, dann mit --ja aufrufen."; exit 1; }
 fi
 
 # --- Sperre von dev-app: gültiger Block in der .htaccess der Dokumentenwurzel? (Ohne Block ist dev offen: nie deployen) ---
