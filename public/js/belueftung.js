@@ -195,6 +195,21 @@ const feuchteFaktor = (u) => clamp(0.5 + 0.5 * u / U65, WIDERSTAND.feuchteMin, W
 // innerhalb eines schlecht verteilten Stocks gilt, und die Höhen 0,8 / 1 / 1,2 des Mittels, sind Annahmen.
 // Die dichte, hohe Säule liegt an der Abladestelle (hinten). Umschichten mit dem Greifer lockert auf 65 kg TS/m³ (FAT 1982: Greifer).
 export const SAEULEN = ['vorne', 'Mitte', 'hinten'];
+// Einfüllen von Hand (seit 29.11.2026): Jedes Fuder wird vorne, in der Mitte oder hinten abgeladen (einfuellen.plaetze).
+// Jede Stelle ist ein Drittel der Box. Wie dicht eine Säule wird, folgt derselben Annahme wie «abladen, wie es kommt»:
+// 0,67 / 1 / 1,4 des mittleren Gewichts ergeben 65 / 78 / 91 kg TS/m³, dazwischen linear, ausserhalb begrenzt (FAT 1982 S. 4:
+// 65–91 kg TS/m³ bei zwei Dritteln der Betriebe). Eine leere Stelle ist offener Rost: Dort entweicht die Luft (Kamin).
+const DICHTE_NACH_MENGE = [[2 / 3, 65], [1, ANLAGE.dichte], [1.4, 91]];
+export const anzahlFuder = (kgTs) => Math.max(1, Math.ceil(kgTs / 1170 - 1e-9)); // 1170 kg TS je Fuder (ANSAETZE.fuder, Annahme)
+export function fuderMengen(kgTs) { const n = anzahlFuder(kgTs); return Array.from({ length: n }, (_, i) => (i < n - 1 ? 1170 : kgTs - 1170 * (n - 1))); }
+export function verteilungAusFudern(plaetze, kgTs) {
+  const kg = [0, 0, 0];
+  fuderMengen(kgTs).forEach((m, i) => { kg[plaetze[i] ?? plaetze[plaetze.length - 1] ?? 1] += m; });
+  const r = kg.map((x) => 3 * x / kgTs);
+  if (r.every((x) => Math.abs(x - 1) < 1e-6)) return [{ rho: ANLAGE.dichte, anteilMasse: 1 }];
+  const tab = DICHTE_NACH_MENGE, dichte = (x) => (x <= tab[0][0] ? tab[0][1] : x >= tab[2][0] ? tab[2][1] : interp(tab, x));
+  return r.map((x) => ({ rho: dichte(x), anteilMasse: x }));
+}
 const UNGLEICH = (() => { const rho = [65, ANLAGE.dichte, 91], h = [0.8, 1, 1.2], m = rho.map((r, i) => r * h[i]), mittel = m.reduce((a, x) => a + x, 0) / 3; return rho.map((r, i) => ({ rho: r, anteilMasse: m[i] / mittel })); })();
 // Annahmen zum Einfüllen und zu den Eingriffen (keine Zahlen in den Quellen, README «Offen»):
 // sperre = Stunden ohne Luft, wenn der Lüfter erst nach dem Einfüllen startet; nachfuellenAb = frühestens sinnvoll nach
@@ -262,7 +277,7 @@ export const ANSAETZE = {
   dach: { name: 'Zuschlag Dachabsaugung', wert: 1.5, einheit: 'Fr. je t Heu', quelle: 'LK Salzburg S. 43 (abgelesen), € = Fr. angenommen' },
   entfeuchter: { name: 'Zuschlag Entfeuchter', wert: 9.3, einheit: 'Fr. je t Heu', quelle: 'LK Salzburg S. 43 (abgelesen), € = Fr. angenommen' },
   dachEntfeuchter: { name: 'Zuschlag Dach und Entfeuchter', wert: 10.8, einheit: 'Fr. je t Heu', quelle: 'LK Salzburg S. 43 (abgelesen), € = Fr. angenommen' },
-  heu: { name: 'Wert des Heus', wert: 25.4, einheit: 'Fr. je dt TS', quelle: 'LK Salzburg S. 6 (Vollkosten Heu, € = Fr. angenommen)' },
+  heu: { name: 'Wert des Heus', wert: 35, einheit: 'Fr. je dt TS', quelle: 'Vorgabe des Auftraggebers (29.11.2026): Top-Belüftungsdürrfutter; vorher 25.40 nach LK Salzburg S. 6' },
   // Annahmen (README, offene Punkte)
   fuellungen: { name: 'Einfuhrtage dieser Grösse je Jahr', wert: 12, einheit: 'je Jahr', quelle: 'Annahme: 3 Schnitte auf 4 Parzellen; verteilt die Jahreskosten von Lüfter und Gebläse auf das Heu', annahme: true },
   fuder: { name: 'Ladung je Fuder', wert: 1170, einheit: 'kg TS', quelle: 'Annahme: 15 m³ × 78 kg TS/m³ (Raumgewicht wie im Stock, FAT 1982)', annahme: true },
@@ -287,8 +302,9 @@ export function kosten(l, preise = {}) {
   }
   // Stock: Lüfter nach Motorleistung (starker Lüfter = höherer laufender Ansatz, auch wenn nachgerüstet) und Heugebläse
   // je Jahr, verteilt auf die Füllungen eines Jahres; Warmdach und Entfeuchter als Zuschlag je t
-  const kw = LUEFTER[l.luefterEnde ?? a.luefter].kw * l.flaeche;
-  const jahr = P[luefterAnsatz(kw)] + P.geblaese;
+  // Bodenheu (a.luefter = null): kein Lüfter, nur das Heugebläse
+  const kw = a.luefter ? LUEFTER[l.luefterEnde ?? a.luefter].kw * l.flaeche : 0;
+  const jahr = (kw ? P[luefterAnsatz(kw)] : 0) + P.geblaese;
   const zuschlag = a.dach && a.entfeuchter ? P.dachEntfeuchter : a.entfeuchter ? P.entfeuchter : a.dach ? P.dach : 0;
   // verlorenes Heu in % der eingefüllten TS: der Lagerverlust aus der Bewertung (lagereHeu), sonst der Verlust während der Belüftung
   const verloren = l.ende === 'brand' || l.ende === 'abbruch' ? 100 : l.lagerverlust ?? l.verlust;
@@ -301,7 +317,9 @@ export function kosten(l, preise = {}) {
     arbeitStock: l.arbeit * P.arbeit / t,
     verlust: verloren / 100 * (ANLAGE.zielTs / 100) * 10 * P.heu, // je t eingefülltes Heu: dt TS × Preis
   };
-  return { ...teile, total: Object.values(teile).reduce((s, x) => s + x, 0), preise: P, tonnen: t, feldStunden, luefterKw: kw, luefterPos: luefterAnsatz(kw), zuschlag, jahr };
+  const total = Object.values(teile).reduce((s, x) => s + x, 0);
+  // laufend: ohne verlorenes Heu (das steckt in der Bewertung schon im tieferen Wert des Heus im Trog)
+  return { ...teile, total, laufend: total - teile.verlust, preise: P, tonnen: t, feldStunden, luefterKw: kw, luefterPos: kw ? luefterAnsatz(kw) : null, zuschlag, jahr };
 }
 
 export class Heustock {
@@ -325,8 +343,9 @@ export class Heustock {
     // Säulen nebeneinander (Anteil an der Fläche), jede mit Schichten von unten nach oben. Gleichmässig verteilt genügt
     // eine Säule: Dann rechnet das Modell genau wie vor dem Ausbau.
     const jetzt = this.einfuellen.lagen === 2 ? 0.5 : 1, nS = a.schichten * jetzt;
-    const bau = (rho, masse) => ({ rho0: rho, schichten: Array.from({ length: nS }, () => ({ dm: this.belegung * masse / a.schichten, u, temp: temp0, schimmel: 0, rho })) });
-    this.verteilung = this.einfuellen.verteilen ? [{ rho: a.dichte, anteilMasse: 1 }] : UNGLEICH;
+    const bau = (rho, masse) => ({ rho0: rho, schichten: Array.from({ length: masse > 0 ? nS : 0 }, () => ({ dm: this.belegung * masse / a.schichten, u, temp: temp0, schimmel: 0, rho })) });
+    this.verteilung = this.einfuellen.verteilen ? [{ rho: a.dichte, anteilMasse: 1 }]
+      : this.einfuellen.plaetze?.length ? verteilungAusFudern(this.einfuellen.plaetze, this.belegung * this.flaeche) : UNGLEICH;
     this.saeulen = this.verteilung.map((x) => ({ anteil: 1 / this.verteilung.length, ...bau(x.rho, x.anteilMasse) }));
     // Zweite Lage wartet unbelüftet neben der Box, bis nachgefüllt wird (kg TS je m² Stock)
     this.warte = jetzt < 1 ? { dm: this.belegung * (1 - jetzt), u, temp: temp0, schimmel: 0 } : null;
@@ -348,7 +367,7 @@ export class Heustock {
 
   // Alle Schichten aller Säulen (bei gleichmässigem Stock: die Schichten der einen Säule)
   get schichten() { return this.saeulen.length === 1 ? this.saeulen[0].schichten : this.saeulen.flatMap((s) => s.schichten); }
-  get n() { return this.saeulen[0].schichten.length; }
+  get n() { return Math.max(...this.saeulen.map((sa) => sa.schichten.length)); }
   alle(fn) { let s = 0; for (const sa of this.saeulen) for (const x of sa.schichten) s += fn(x) * sa.anteil; return s; } // Summe je m² Stock
   dmStock() { return this.alle((x) => x.dm); }
   tsMittel() { const dm = this.dmStock(), w = this.alle((x) => x.dm * x.u); return 100 * dm / (dm + w); }
@@ -369,6 +388,7 @@ export class Heustock {
   // Druckbedarf einer Säule bei der Luftmenge v (m³/s je m²)
   druckSaeule(sa, v) {
     const dm = sa.schichten.reduce((s, x) => s + x.dm, 0);
+    if (!(dm > 0)) return 0; // leere Stelle: offener Rost
     const u = sa.schichten.reduce((s, x) => s + x.dm * x.u, 0) / dm, rho = dm / this.hoeheSaeule(sa);
     const hS = this.hoeheSaeule(sa);
     return DRUCK_JE_M * hS * druckVerhaeltnis(hS, v) * (DRUCK_BESTAND[this.bestand] ?? 1) * feuchteFaktor(u) * (rho / ANLAGE.dichte) ** WIDERSTAND.dichteExp;
@@ -545,14 +565,14 @@ export class Heustock {
     this.seitLauf = f > 0 ? 0 : this.seitLauf + 1;
     this.t++;
     // Wärmste Stelle; ein Nest ist eine Säule, die deutlich wärmer ist als die kühlste
-    const tS = this.saeulen.map((sa) => Math.max(...sa.schichten.map((s) => s.temp)));
-    const temp = Math.max(...tS, this.warte?.temp ?? -99), nest = tS.indexOf(Math.max(...tS));
+    const tS = this.saeulen.map((sa) => (sa.schichten.length ? Math.max(...sa.schichten.map((s) => s.temp)) : -Infinity)), tSv = tS.filter(Number.isFinite);
+    const temp = Math.max(...tSv, this.warte?.temp ?? -99), nest = tS.indexOf(Math.max(...tSv));
     for (const g of WENDE_TEMP) if (temp > g && this.tempMax <= g) this.wendepunkte.push({ t: this.t, art: 'temp', grenze: g, temp, wo: this.wo(tS, nest) });
     if (!eine && !this.nestGemeldet) {
       // Nest: eine Säule ist deutlich wärmer (über 35 °C und 8 K mehr) oder nach zwei Tagen deutlich feuchter (8 Punkte TS) als die trockenste
-      const tsS = this.saeulen.map((sa) => Math.min(...sa.schichten.map((s) => tsAusU(s.u)))), feucht = tsS.indexOf(Math.min(...tsS));
-      const warm = Math.max(...tS) - Math.min(...tS) > 8 && Math.max(...tS) > 35, nass = this.t - this.t0 >= 48 && Math.max(...tsS) - Math.min(...tsS) > 8;
-      if (warm || nass) { this.nestGemeldet = true; this.wendepunkte.push({ t: this.t, art: 'nest', temp: Math.max(...tS), ts: Math.min(...tsS), feucht: !warm, wo: SAEULEN[warm ? nest : feucht] }); }
+      const tsS = this.saeulen.map((sa) => (sa.schichten.length ? Math.min(...sa.schichten.map((s) => tsAusU(s.u))) : Infinity)), tsSv = tsS.filter(Number.isFinite), feucht = tsS.indexOf(Math.min(...tsSv));
+      const warm = Math.max(...tSv) - Math.min(...tSv) > 8 && Math.max(...tSv) > 35, nass = this.t - this.t0 >= 48 && Math.max(...tsSv) - Math.min(...tsSv) > 8;
+      if (warm || nass) { this.nestGemeldet = true; this.wendepunkte.push({ t: this.t, art: 'nest', temp: Math.max(...tSv), ts: Math.min(...tsSv), feucht: !warm, wo: SAEULEN[warm ? nest : feucht] }); }
     }
     if (f > 0 && !this.luftGemeldet && L.anteil < 0.9) { this.luftGemeldet = true; this.wendepunkte.push({ t: this.t, art: 'luft', anteil: L.anteil }); }
     this.tempMax = Math.max(this.tempMax, temp);
@@ -570,7 +590,7 @@ export class Heustock {
     if (!this.warte && this.tsMin() >= ANLAGE.hauptTs && this.hauptBei == null) { this.hauptBei = this.t; this.wendepunkte.push({ t: this.t, art: 'haupt' }); }
     return p;
   }
-  wo(tS, nest) { return this.warte && this.warte.temp >= Math.max(...tS) ? 'wartendes Heu' : this.saeulen.length > 1 ? SAEULEN[nest] : null; }
+  wo(tS, nest) { return this.warte && this.warte.temp >= Math.max(...tS.filter(Number.isFinite)) ? 'wartendes Heu' : this.saeulen.length > 1 ? SAEULEN[nest] : null; }
 
   // Schaltung (Lüfter, Dach, Entfeuchter) für den Zeitstrahl vermerken; je Stunde und Schalter gilt die letzte Wahl
   schaltung(x) {
@@ -639,7 +659,7 @@ export class Heustock {
       if (!oeffnen('auslagern')) {
         // oberste Schicht jeder Säule wegnehmen (verfüttern): weniger Höhe, weniger Wasser, aber weniger Lagerheu
         let weg = 0;
-        for (const sa of this.saeulen) weg += sa.schichten.pop().dm * sa.anteil;
+        for (const sa of this.saeulen) if (sa.schichten.length) weg += sa.schichten.pop().dm * sa.anteil;
         this.ausgelagert += weg; this.arbeit += ARBEIT.auslagern; this.luftCache = null;
         h = { t: this.t, art: 'auslagern', kg: weg * this.flaeche, hoeheNach: this.hoeheJetzt(), luftNach: this.luftmengen().anteil };
       }
@@ -663,7 +683,7 @@ export class Heustock {
     return {
       t: this.t, stunden: this.t - this.t0, ts: this.tsMittel(), tsMin: this.tsMin(), temp: Math.max(this.tempJetzt(), this.warte?.temp ?? -99),
       schimmel: Math.max(...this.schichten.map((s) => s.schimmel)), kwh: this.kwh, rest: this.restWasser(), luft: this.letzteLuft,
-      schichten: this.saeulen[0].schichten.map((s) => ({ ts: tsAusU(s.u), temp: s.temp })),
+      schichten: (this.saeulen.find((sa) => sa.schichten.length) ?? this.saeulen[0]).schichten.map((s) => ({ ts: tsAusU(s.u), temp: s.temp })),
       // drei Messstellen (wahrer Stand): für die automatische Messung im Einstieg und für Tests
       stellen: [0, 1, 2].map((i) => ({ hoehe: this.hoeheSaeule(this.saeuleAn(i)), schichten: this.saeuleAn(i).schichten.map((s) => ({ ts: tsAusU(s.u), temp: s.temp })) })),
       hoehen: [0, 1, 2].map((i) => this.hoeheSaeule(this.saeuleAn(i))), hoehe: this.hoeheJetzt(),

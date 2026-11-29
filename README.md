@@ -204,7 +204,23 @@ Abweichung zum Konzept (Entscheid des Auftraggebers vom 23.11.2026): Der Entfeuc
 - **Schutz, ehrlich benannt:** Der Code ist öffentlich und rechnet im Browser. Die Anmeldung verhindert nur, dass Lernende die Musterlösung angeboten bekommen. `js/muster/` wird erst nach bestätigter Sitzung nachgeladen, steht nicht im Service-Worker-Cache, und der Service Worker lässt die Sitzungsabfrage und `js/muster/` durch. Musterlösungen kommen nie in die Rangliste.
 - **Geprüft:** `test/muster.mjs` (alle Szenarien mit Belüftungsheu). Im Browser mit einer Attrappe der Sitzungsabfrage (Playwright, Service Worker dafür gesperrt): angemeldet, nicht angemeldet, Netzfehler. `konto.php` mit `test/konto/test.sh` (beide Betriebsarten). Live von aussen geprüft bis zum Anmeldeformular und `anmelden/ich` ohne Sitzung (23.11.2026); der Rückweg mit Lehrpersonen-Konto bis zur Karte «Musterlösungen» ist noch nicht bestätigt.
 
+### Bewertung in Franken, feste Anlage, Einfüllen von Hand (seit 29.11.2026)
+
+Entscheide des Auftraggebers vom 29.11.2026: Kosten und Futterqualität entscheiden; alte Ranglisten spielen keine Rolle. Vorderhand gibt es nur eine Mechanisierung und eine Boxgrösse; simuliert und bewertet wird das Management.
+
+- **Anlage fest:** Standardlüfter, Dachabsaugung, kein Entfeuchter, Box 25 m² je ha (50 m²) in allen Niveaus. Der Abschnitt «Anlage» im Einsatz und der Eingriff «Stärkeren Lüfter holen» sind ausgeblendet; das Modell kann beides weiterhin (Wetten «Lüfter mag nicht», «Zu hoch gefüllt»).
+- **Bewertung:** Heu in den Heustock (Belüftungsheu, Bodenheu) zählt in **Franken je ha** = Heu im Trog (dt TS/ha) × Wert des Heus − laufende Kosten ohne verlorenes Heu (`franken`, `heuWert`, `HEUWERT` in `model.js`). Silage und Heuballen behalten die Punkte (für Pressen und Silage fehlen Kostenansätze). Die Rangliste führt beide Gruppen getrennt, Brand und Abbruch stehen zuletzt.
+- **Wert des Heus** (Fr. je dt TS, Vorgabe des Auftraggebers): Top-Belüftungsdürrfutter 35, Top-Bodenheu 30, ausgewaschenes oder erwärmtes Heu 25 oder tiefer, leicht schimmlig 15. Annahmen: Note 2 in der Mitte zwischen Note 1 und 25 (Belüftung 30, Bodenheu 27,50), Note 3 = 25, Note 4 = 20, Note 5 = 10, stark schimmlig, Brand und Abbruch = 0. Der Ansatz für verlorenes Heu in den Kosten ist neu 35 (vorher 25.40 nach LK Salzburg).
+- **Bodenheu-Kosten:** Feldarbeit wie bei der Belüftung, Heugebläse (Jahreskosten auf 12 Einfuhrtage), eine Arbeitsstunde Verteilen; kein Lüfter, kein Strom.
+- **Einfüllen von Hand** (Praxis, Profi): Jedes Fuder (1 170 kg TS, das letzte kleiner) wird vorne, in der Mitte oder hinten abgeladen; danach «Mit dem Greifer ausgleichen» (eine Arbeitsstunde) oder «So lassen». Die Menge je Stelle bestimmt Höhe und Dichte der drei Säulen (Annahme wie «abladen, wie es kommt»: 0,67 / 1 / 1,4 des Mittels ergeben 65 / 78 / 91 kg TS/m³, dazwischen linear). Eine leere Stelle ist offener Rost: Dort entweicht die Luft, der Rest erwärmt sich wie ohne Lüfter (Annahme). Einstieg füllt automatisch gleichmässig ein.
+- **Musterlösungen:** «Beste» = höchstes Ergebnis in Franken je ha; die Suche probiert zusätzlich «Fuder reihum ohne Greifer» (`SUCHE_VERSION` 3).
+- **Brand:** Flammen, Glut und Rauch am Heustock; das Bild bleibt 3,5 Sekunden stehen, bevor das Ergebnis kommt.
+- **Sterne:** Schimmliges Heu bekommt höchstens einen Stern.
+
 ## Offen / im Büro weiterentwickeln
+
+- [ ] **Schimmel bestimmt jetzt das Ergebnis:** Ab Schimmelindex 1 gilt Heu als leicht schimmlig und ist nur noch 15 statt 35 Fr. je dt TS wert. Im Modell erreicht Belüftungsheu mit 58–65 % TS bei korrekter Bedienung oft diesen Index (z. B. Heuwetter Juli, 65 % TS, Fuder 2/2/1 ohne Greifer: −190 Fr. je ha; mit Greifer ausgeglichen positiv). Der Schimmelindex (75 % rF Gleichgewichtsfeuchte, 72 h bis «leicht») ist eine Annahme; er sollte mit Fachleuten geprüft werden, bevor das Spiel im Unterricht für Noten zählt. Ebenso die Annahmen zu Note 2, 4, 5 und zu stark schimmligem Heu.
+- [ ] Kostenansätze für Pressen (Heuballen) und Silage fehlen; diese Verfahren bleiben bei Punkten.
 
 - [ ] Musterlösungen: Die Suche ist kein Beweis des Optimums. Umschichten nach 24, 36 oder 48 Stunden wird probiert (wo das Niveau es kennt), gewinnt aber nie: Die Suche füllt immer gleichmässig ein, und dort bringt Umschichten im Modell nur 1–3 Stunden kürzere Belüftung bei 1 % Bröckelverlust und 1,5 Arbeitsstunden. Auslagern wird nicht gesucht. Anmeldung live mit Lehrpersonen-Konto noch bestätigen (siehe «Geprüft»). Erledigt seit dem Umzug: eigenes Recht `heureka.teacher` in der zentralen Anmeldung.
 

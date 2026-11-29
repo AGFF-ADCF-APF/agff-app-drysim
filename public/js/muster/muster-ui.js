@@ -62,8 +62,9 @@ function beschreibe(plan) {
   const s = plan.einstellungen, a = s.anlage;
   return `Mähen ${uhr(plan.maehen)} mit ${esc(AUFBEREITER[s.aufbereiter].name)}, Stoppelhöhe ${z(s.schnitthoehe)} cm; `
     + `zetten ${plan.zetten.map(uhr).join(', ') || 'nie'}; schwaden ${uhr(plan.schwaden)}; einführen ${uhr(plan.ernte)}. `
-    + `${esc(LUEFTER[a.luefter].name)}, ${a.dach !== false ? 'mit' : 'ohne'} Warmdach, ${a.entfeuchter ? 'mit' : 'ohne'} Entfeuchter, Box ${BOX[a.box].m2JeHa * ANLAGE.feldHa} m²; `
-    + `Lüfter ${esc(BETRIEB[plan.betrieb.luefter])}${plan.betrieb.entfeuchter ? ', Entfeuchter ein' : ''}; Heusonde täglich um 8 Uhr.`;
+    + `${s.einfuellen?.verteilen === false ? 'Fuder reihum vorne, Mitte, hinten abgeladen, ohne Greifer' : 'mit dem Greifer ausgeglichen'}; `
+    + `Lüfter ${esc(BETRIEB[plan.betrieb.luefter])}${plan.betrieb.entfeuchter ? ', Entfeuchter ein' : ''}${plan.umschichten ? `; nach ${plan.umschichten} Stunden umgeschichtet` : ''}; Heusonde täglich um 8 Uhr. `
+    + `Anlage: ${esc(LUEFTER[a.luefter].name)}, ${a.dach !== false ? 'mit' : 'ohne'} Warmdach, Box ${BOX[a.box].m2JeHa * ANLAGE.feldHa} m².`;
 }
 
 // TS-Verlauf vom Mähen bis zum Lagerende (Feld und Stock auf einer Zeitachse) und Handlungen als Marken
@@ -111,11 +112,11 @@ function anzeigen(box, ctx, erg) {
   });
   const zeile = (k) => {
     const res = v[k].res, kz = kennzahlen(res);
-    return `<tr><th scope="row" style="color:${FARBE[k]}">${NAME[k]}</th><td>${res.punkte}</td><td>${res.note}</td><td>${z(kz.tsEin, 1)} %</td><td>${z(res.verlustTotal, 1)} %</td><td>${z(kz.kosten, 0)} Fr.</td><td>${z(kz.stunden, 1)} h</td><td>${{ lagerfaehig: 'lagerfähig', zeit: 'Zeit um', brand: 'Brand', abbruch: 'Abbruch' }[kz.ende]}</td></tr>`;
+    return `<tr><th scope="row" style="color:${FARBE[k]}">${NAME[k]}</th><td>${Number.isFinite(res.netto) ? z(res.netto, 0) : '–'} Fr.</td><td>${res.punkte}</td><td>${res.note}</td><td>${z(kz.tsEin, 1)} %</td><td>${z(res.verlustTotal, 1)} %</td><td>${z(kz.kosten, 0)} Fr.</td><td>${z(kz.stunden, 1)} h</td><td>${{ lagerfaehig: 'lagerfähig', zeit: 'Zeit um', brand: 'Brand', abbruch: 'Abbruch' }[kz.ende]}</td></tr>`;
   };
   inhalt.innerHTML = grafik
-    + `<div class="tabelle"><table class="zahlen muster-tabelle"><thead><tr><th>Variante</th><th>Punkte</th><th>Note</th><th>TS beim Einführen</th><th>Verlust Feld bis Trog</th><th>Kosten je t Heu</th><th>Arbeitsstunden</th><th>Ende</th></tr></thead><tbody>${alle.map(([k]) => zeile(k)).join('')}</tbody></table></div>`
+    + `<div class="tabelle"><table class="zahlen muster-tabelle"><thead><tr><th>Variante</th><th>Ergebnis je ha</th><th>Punkte</th><th>Note</th><th>TS beim Einführen</th><th>Verlust Feld bis Trog</th><th>Kosten je t Heu</th><th>Arbeitsstunden</th><th>Ende</th></tr></thead><tbody>${alle.map(([k]) => zeile(k)).join('')}</tbody></table></div>`
     + ['guenstig', 'beste'].filter((k) => v[k]).map((k) => `<div class="muster-variante ${k}"><p><b>${NAME[k]}</b></p><p>${beschreibe(v[k].plan)}</p><button type="button" class="leise-knopf" data-abspielen="${k}">Abspielen</button></div>`).join('')
-    + `<p class="hinweis">Günstigste Variante: tiefste laufende Kosten je Tonne Heu, sofern das Heu lagerfähig ist, ohne Schimmel und mit Heuqualität mindestens Note ${GUENSTIG_BEDINGUNG.noteMax} (Annahme). Beste Variante: höchste Punktzahl. Die Feldzeiten deiner Runde (mit Standardbetrieb am Stock) sind ein Startpunkt der Suche. Musterlösungen kommen nicht in die Rangliste.</p>`;
+    + `<p class="hinweis">Günstigste Variante: tiefste laufende Kosten je Tonne Heu, sofern das Heu lagerfähig ist, ohne Schimmel und mit Heuqualität mindestens Note ${GUENSTIG_BEDINGUNG.noteMax} (Annahme). Beste Variante: höchstes Ergebnis nach Kosten (Franken je ha). Die Feldzeiten deiner Runde (mit Standardbetrieb am Stock) sind ein Startpunkt der Suche. Musterlösungen kommen nicht in die Rangliste.</p>`;
   inhalt.querySelectorAll('[data-abspielen]').forEach((b) => { b.onclick = () => ctx.abspielen(v[b.dataset.abspielen].plan); });
 }

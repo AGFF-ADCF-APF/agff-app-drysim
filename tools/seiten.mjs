@@ -210,7 +210,7 @@ ${Object.entries(BOX).map(([k, b]) => { const h = fuellhoehe(0.3 * 0.94, k), d =
 ${(() => { const h = fuellhoehe(0.45 * 0.94, 'klein'), d = druckSchaetzung({ hoehe: h, ts: 55, bestand: 'klee', dach: true }); return `        <tr><td>Box klein, 45 dt TS/ha Kleeheu mit 55 % TS</td><td>${z(h)} m</td><td>${z(d.bedarf, 0)} Pa</td><td>${d.reicht ? 'reicht' : 'reicht nicht'}; starker Lüfter (bis ${z(luefterDruck('stark', ANLAGE.luft), 0)} Pa) reicht${luefterDruck('stark', ANLAGE.luft) >= d.bedarf ? '' : ' auch nicht'}</td></tr>`; })()}
       </tbody>
     </table></div>
-    <p>Im Spiel wählst du die Anlage im Einsatz: Standardlüfter (${z(LUEFTER.standard.kw, 2)} kW je m², Kennlinie nach einem Beispiel aus Agroscope 2014) oder starken Lüfter (gleicher Lüfter mit 20 % höherer Drehzahl: mehr Druck, aber ${z(LUEFTER.stark.kw, 2)} kW je m²), mit oder ohne Warmdach, mit oder ohne Entfeuchter, und die Boxfläche. Was der Betrieb nicht hat, lässt sich während der Belüftung nicht zuschalten. Einen stärkeren Lüfter kann man im Notfall holen: Er läuft erst nach ${NACHRUESTEN.warteStunden} Stunden und kostet Miete. Die Anzeige «Luftmenge» zeigt, wie viel Prozent der Soll-Luftmenge der Lüfter gegen den Stock tatsächlich bringt.</p>
+    <p>Im Spiel ist die Anlage vorgegeben: Standardlüfter (${z(LUEFTER.standard.kw, 2)} kW je m², Kennlinie nach einem Beispiel aus Agroscope 2014), Dachabsaugung (Warmluft), kein Entfeuchter, Box ${ANLAGE.flaecheJeHa} m² je ha. Bewertet wird, wie gut du sie bedienst: wann du einführst, wie du die Fuder ablädst, wie du lüftest, misst und eingreifst. Die Anzeige «Luftmenge» zeigt, wie viel Prozent der Soll-Luftmenge der Lüfter gegen den Stock tatsächlich bringt.</p>
 
     <h3 id="einfuellen">Einfüllen: locker, gleichmässig, Lüfter an</h3>
     <ul>
@@ -219,20 +219,20 @@ ${(() => { const h = fuellhoehe(0.45 * 0.94, 'klein'), d = druckSchaetzung({ hoe
       <li><strong>In Chargen:</strong> Mehrere kleinere Chargen verbessern die Trocknungsleistung (Agroscope 2014). Gemeint ist Heu von einem späteren Einfuhrtag: Nach zwei bis drei schönen Belüftungstagen füllt man einen Viertel bis knapp die Hälfte der ersten Menge nach (FAT 1982). Die Ernte eines Tages kommt auf einmal in die Box.</li>
       <li><strong>Umschichten:</strong> Feuchte Nester und verdichtete Stellen mit Gabel oder Greifer beseitigen (FAT 1982). In der Haupttrocknung hilft es, den obersten Meter einmal täglich umzuschichten (LK Salzburg). In der Praxis schichtet man den ganzen Stock nach 24 bis 48 Stunden einmal um (Praxisregel). Nie bei einem heissen Stock.</li>
     </ul>
-    <div class="infobox"><p><strong>Im Spiel:</strong> Wer das Heu ablädt, wie es kommt, hat drei ungleiche Säulen: vorne locker und niedrig (Kamin), hinten hoch und dicht (Nest). Das Nest bleibt feucht und schimmelt. Die Heusonde findet es nur, wenn an allen drei Stellen gemessen wird. Umschichten löst es auf. Nach 24 Stunden erinnert das Spiel daran, den Stock einmal umzuschichten. Im Spiel kommt die ganze Parzelle an einem Tag in die Box; Chargen von mehreren Einfuhrtagen gibt es (noch) nicht.</p></div>
+    <div class="infobox"><p><strong>Im Spiel:</strong> Wer das Heu ablädt, wie es kommt, hat drei ungleiche Säulen: vorne locker und niedrig (Kamin), hinten hoch und dicht (Nest). Das Nest bleibt feucht und schimmelt. Die Heusonde findet es nur, wenn an allen drei Stellen gemessen wird. Umschichten löst es auf. Nach 24 Stunden erinnert das Spiel daran, den Stock einmal umzuschichten. Seit dem 29.11.2026 lädst du jedes Fuder selbst ab: vorne, in der Mitte oder hinten. Wer reihum ablädt, bekommt einen fast gleichmässigen Stock ohne Arbeit mit dem Greifer; wer alles auf einen Haufen kippt oder eine Stelle leer lässt, bekommt Kamine und Nester. Eine leere Stelle ist offener Rost: Dort entweicht die Luft. Im Spiel kommt die ganze Parzelle an einem Tag in die Box; Chargen von mehreren Einfuhrtagen gibt es (noch) nicht.</p></div>
 
     <h3 id="bedienen">Messen, eingreifen und der Ernstfall im Spiel</h3>
     <p>Am Heustock siehst du dauernd nur Zuluft, Abluft, Luftmenge und Strom. Wie warm und wie feucht es im Stock ist, zeigt erst die Heusonde. Der Heumesskalender verlangt in den ersten Tagen eine Messung täglich, mit Messstellen höchstens 1,5 m auseinander (LK Salzburg). Das Ergebnis zeigt im Zeitstrahl, wann ein Problem da war und ob es gemessen wurde.</p>
     <ul>
       <li><strong>Über 35 °C:</strong> belüften. <strong>Ab ${ERNSTFALL.achtung} °C:</strong> Gefahr, öfter messen.</li>
       <li><strong>Ab ${ERNSTFALL.vorinfo} °C:</strong> Feuerwehr vorinformieren, alle ${ERNSTFALL.messenAlle} Stunden messen, den Stock nicht mehr öffnen. Wer im Spiel jetzt noch umschichtet oder abträgt, löst den Brand aus.</li>
-      <li><strong>Ab ${ERNSTFALL.alarm} °C:</strong> sofort alarmieren. Die Runde endet mit «Abbruch»: Das Heu ist verloren, das Gebäude steht, es gibt wenige Punkte und das Abzeichen «Rechtzeitig gehandelt».</li>
-      <li><strong>Nicht alarmiert:</strong> Bleibt der Stock ${ERNSTFALL.brandStunden} Stunden über ${ERNSTFALL.alarm} °C, endet die Runde mit «Brand» und null Punkten.</li>
+      <li><strong>Ab ${ERNSTFALL.alarm} °C:</strong> sofort alarmieren. Die Runde endet mit «Abbruch»: Das Heu ist verloren, das Gebäude steht. Die Kosten bleiben, der Wert des Heus ist null; dazu das Abzeichen «Rechtzeitig gehandelt».</li>
+      <li><strong>Nicht alarmiert:</strong> Bleibt der Stock ${ERNSTFALL.brandStunden} Stunden über ${ERNSTFALL.alarm} °C, endet die Runde mit «Brand»: Heu und Kosten sind verloren, in der Rangliste steht die Runde zuletzt.</li>
     </ul>
     <p><strong>Annahmen des Spiels:</strong> Die Unterlagen nennen Temperaturstufen, aber keine Zeiten. Wie schnell ein Stock über 60 °C weiter heiss wird (chemische Erwärmung nach Philipsen 1965) und nach wie vielen Stunden über 70 °C er brennt, ist für das Spiel angenommen. Auch wie stark nasses und dichtes Heu den Druck erhöht, wie ungleich ein schlecht verteilter Stock ist, die Arbeitszeiten und der Bröckelverlust beim Umschichten sind Annahmen.</p>
 
     <h3 id="kosten-belueftung">Was kostet das Heu?</h3>
-    <p>Im Spiel bist du angestellte Betriebsleiterin oder angestellter Betriebsleiter: Es gibt kein Budget und keinen Kaufpreis, es zählen die laufenden Kosten. Das Ergebnis zeigt sie neben den Punkten in Franken je Tonne eingeführtes Heu; sie zählen nicht für die Punkte. Die Ansätze stammen aus dem Kostenkatalog von Agroscope (${esc(KOSTEN_QUELLE)}); Maschinen gelten je Arbeitsdurchgang ohne Bedienung, Hoftechnik als Jahreskosten ohne Strom.</p>
+    <p>Im Spiel bist du angestellte Betriebsleiterin oder angestellter Betriebsleiter: Es gibt kein Budget und keinen Kaufpreis, es zählen die laufenden Kosten. Seit dem 29.11.2026 bewertet das Spiel Heu, das in den Heustock kommt (Belüftungsheu, Bodenheu), in Franken je ha: Wert des Heus im Trog minus laufende Kosten. Der Wert hängt von der Qualität ab (Vorgabe des Auftraggebers): Top-Belüftungsdürrfutter 35 Fr. je dt TS, Top-Bodenheu 30 Fr., ausgewaschenes oder erwärmtes Heu 25 Fr. oder weniger, leicht schimmliges noch 15 Fr. Dazwischen und für stark schimmliges Heu (0 Fr.) rechnet das Spiel mit Annahmen. Die Ansätze stammen aus dem Kostenkatalog von Agroscope (${esc(KOSTEN_QUELLE)}); Maschinen gelten je Arbeitsdurchgang ohne Bedienung, Hoftechnik als Jahreskosten ohne Strom.</p>
     <div class="tabelle"><table class="zahlen">
       <thead><tr><th>Ansatz</th><th>Wert</th><th>Quelle</th></tr></thead>
       <tbody>
@@ -544,9 +544,9 @@ const AUFTRAEGE = {
     { titel: `Wette «${szenario('nest').name}»`, zeit: '25 Minuten', link: '?niveau=praxis&szenario=nest',
       ziel: szenario('nest').lernziel,
       auftrag: 'Tippen, Zeitraffer anschauen, dann den Zeitstrahl und die Karten «Einfüllen» und «Kontrolle» lesen. Wann war das Nest da, und warum hat es die Heusonde nicht gezeigt? Was hätte geholfen?' },
-    { titel: 'Heubelüftung bedienen: Anlage, Einfüllen, Messen', zeit: '45 Minuten', link: '?niveau=praxis&wetter=gewitter',
-      ziel: 'Eine Belüftungsanlage wählen, das Heu richtig einfüllen, täglich mit der Heusonde messen und wenn nötig umschichten. Vor dem Gewitter feucht einführen und trotzdem lagerfähiges Heu erreichen.',
-      auftrag: 'Belüftungsheu wählen und im Abschnitt «Anlage» Lüfter und Warmluft festlegen. Zwei Runden spielen: einmal gleichmässig verteilt, einmal «abladen, wie es kommt». Vergleicht Zeitstrahl, Schimmel und Kosten je Tonne.' },
+    { titel: 'Heubelüftung bedienen: Einfüllen, Messen, Umschichten', zeit: '45 Minuten', link: '?niveau=praxis&wetter=gewitter&wiese=fest',
+      ziel: 'Die Fuder richtig abladen, täglich mit der Heusonde messen und wenn nötig umschichten. Vor dem Gewitter feucht einführen und trotzdem lagerfähiges Heu erreichen.',
+      auftrag: 'Belüftungsheu wählen. Zwei Runden spielen: einmal die Fuder reihum vorne, Mitte, hinten abladen, einmal alle hinten. Vergleicht Zeitstrahl, Schimmel und das Ergebnis in Franken je ha.' },
   ],
   profi: [
     { titel: 'Modell gegen Messung: Tänikon 2001', zeit: '45 Minuten', link: '?niveau=profi&szenario=taenikon',
@@ -561,9 +561,9 @@ const AUFTRAEGE = {
     { titel: `Wette «${szenario('lueftermagnicht').name}»`, zeit: '30 Minuten', link: '?niveau=profi&szenario=lueftermagnicht',
       ziel: szenario('lueftermagnicht').lernziel,
       auftrag: 'Vor dem Zeitraffer den Druckbedarf von Hand schätzen (Stockhöhe × 240 Pa für Kleeheu + 120 Pa Dachabsaugung) und mit der Kennlinie des Standardlüfters vergleichen. Danach im Ergebnis Luftmenge, Zeitstrahl und Kosten ansehen: Was hätten ein starker Lüfter, eine grössere Box oder trockeneres Futter gebracht?' },
-    { titel: 'Anlage auslegen und Kosten vergleichen', zeit: '60 Minuten', link: '?niveau=profi&wetter=gewitter&pannen=aus',
-      ziel: 'Lüfter, Warmdach, Entfeuchter und Boxfläche auf Ertrag und Feuchte abstimmen, richtig einfüllen und umschichten, nach Messkalender messen und die Kosten je Tonne Heu begründen.',
-      auftrag: 'Drei Runden mit demselben Wetter und verschiedenen Anlagen spielen (zum Beispiel kleine Box mit starkem Lüfter gegen passende Box mit Warmdach). Im Ergebnis die Preise anpassen und die Kosten je Tonne vergleichen. Ohne «pannen=aus» im Link kommt eine Panne dazu (Stromausfall oder Sicherung), für alle in der Klasse dieselbe.' },
+    { titel: 'Qualität gegen Kosten abwägen', zeit: '60 Minuten', link: '?niveau=profi&wetter=gewitter&wiese=fest&pannen=aus',
+      ziel: 'Einführzeitpunkt, Abladen, Lüften und Eingriffe so wählen, dass das Ergebnis in Franken je ha am höchsten ist, und begründen, was Qualität und was Kosten dazu beitragen.',
+      auftrag: 'Drei Runden mit demselben Wetter spielen: früh und feucht einführen, spät und trocken, und dazwischen. Im Ergebnis die Rechenwege «Ergebnis nach Kosten» und «Laufende Kosten» vergleichen und die Preise anpassen. Ohne «pannen=aus» im Link kommt eine Panne dazu (Stromausfall oder Sicherung), für alle in der Klasse dieselbe.' },
   ],
 };
 const unterricht = seite({
@@ -594,7 +594,7 @@ ${liste.map((a) => `    <div class="auftrag">
     <ul>
       <li><strong>Gleiches Wetter für alle:</strong> eine feste Wetterlage (<code>?wetter=gewitter</code>) oder ein Zufallswetter mit Code (<code>?code=KLASSE1</code>). Mit <code>?niveau=</code> kombinierbar, zum Beispiel <code>?niveau=praxis&amp;code=KLASSE1</code>.</li>
       <li><strong>Gleiche Wiese für alle:</strong> Der Ertrag der Wiese bestimmt die Punkte stark (mehr Futter, mehr Energie im Trog). Mit einem Code (<code>?code=KLASSE1</code>) oder mit <code>&amp;wiese=fest</code> ist die Wiese deshalb vorgegeben: ausgewogener Bestand, Ähren-/Rispenschieben, 30 dt TS/ha, ebener Boden. Eine eigene Wiese legt <code>&amp;wiese=klee,4,45</code> fest (Bestand <code>graeser</code>, <code>ausgewogen</code> oder <code>klee</code>; Stadium 2 bis 4; Ertrag 20 bis 45; auf Wunsch <code>,maulwurf</code>). <code>&amp;wiese=frei</code> lässt die Wahl offen. Die Rangliste zeigt den Ertrag jeder Runde.</li>
-      <li><strong>Gleiches Verfahren vergleichen:</strong> Silage, Belüftungsheu und Bodenheu erreichen beim selben Wetter unterschiedlich viele Punkte. Für einen Wettkampf das Verfahren vorgeben.</li>
+      <li><strong>Gleiches Verfahren vergleichen:</strong> Heu in den Heustock (Belüftungsheu, Bodenheu) wird in Franken je ha nach Kosten bewertet, Silage und Heuballen in Punkten. Die Rangliste führt beide getrennt. Für einen Wettkampf das Verfahren vorgeben.</li>
       <li><strong>Namen eintragen:</strong> Wer unter «Silage oder Heu?» einen Namen oder Teamnamen einträgt, erscheint in der Rangliste, zusammen mit dem Niveau.</li>
       <li><strong>Die Rangliste ist nur lokal:</strong> Sie liegt im Browser des jeweiligen Geräts. Für einen Wettkampf über mehrere Geräte nennen die Lernenden ihre Punkte, oder alle spielen nacheinander am Beamer-Rechner.</li>
       <li><strong>Vergleichbar über die Niveaus:</strong> Das Rechenmodell ist überall gleich. Im Einstieg sind Wiese und Maschinen sinnvoll voreingestellt; wer dort gut spielt, erreicht dieselben Punkte wie im Praxis-Niveau mit gleichen Entscheidungen.</li>

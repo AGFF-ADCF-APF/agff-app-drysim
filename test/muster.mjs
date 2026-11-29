@@ -8,7 +8,7 @@ import { WETTER, PROGNOSEN } from '../public/js/scenarios.js';
 
 let fehler = 0;
 const pruefe = (name, ok, text = '') => { if (!ok) fehler++; console.log(`${ok ? 'OK     ' : 'FEHLER '} ${name}${text ? ': ' + text : ''}`); };
-const ALLES = { anlage: ['luefter', 'dach', 'entfeuchter', 'box'], aufbereiter: true, eingriffe: ['umschichten', 'luefterHolen', 'auslagern'] };
+const ALLES = { anlage: [], aufbereiter: true, eingriffe: ['umschichten', 'auslagern'] };
 
 for (const p of PROGNOSEN.filter((x) => x.plan.siloart === 'belueftung')) {
   const { maehen, zetten, schwaden, ernte, belueftung, belueftungLog, ...setup } = p.plan;
@@ -22,7 +22,7 @@ for (const p of PROGNOSEN.filter((x) => x.plan.siloart === 'belueftung')) {
   const gleich = JSON.stringify([a.beste, a.guenstig, a.gerechnet]) === JSON.stringify([b.beste, b.guenstig, b.gerechnet]);
   const nach = rechne(setup, wetter, a.beste.plan);
   pruefe(`${p.id}: deterministisch und nachspielbar`, gleich && JSON.stringify(kennzahlen(nach)) === JSON.stringify(a.beste.k), `${a.gerechnet} Varianten, ${ms} ms`);
-  pruefe(`${p.id}: beste nie schlechter als die Vorgabe`, a.beste.k.punkte >= kv.punkte, `${kv.punkte} → ${a.beste.k.punkte} Punkte (${Math.round(a.beste.k.kosten)} Fr./t)`);
+  pruefe(`${p.id}: beste nie schlechter als die Vorgabe`, a.beste.k.netto >= kv.netto, `${kv.netto} → ${a.beste.k.netto} Fr./ha (${Math.round(a.beste.k.kosten)} Fr./t)`);
   const g = a.guenstig;
   pruefe(`${p.id}: günstigste erfüllt die Bedingung`, !g || erfuelltGuenstig(g.k), g ? `${Math.round(g.k.kosten)} Fr./t, Note ${g.k.note}, ${g.k.punkte} Punkte` : 'keine gefunden');
   if (erfuelltGuenstig(kv)) pruefe(`${p.id}: günstigste nie teurer als die Vorgabe`, g && g.k.kosten <= kv.kosten + 1e-9, `${Math.round(kv.kosten)} → ${Math.round(g.k.kosten)} Fr./t`);

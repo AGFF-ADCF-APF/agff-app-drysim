@@ -3,7 +3,7 @@
 // nach innerem Pflanzenwasser und Oberflächenwasser aus Tau und Regen).
 // Trocknungskonstante nach Rotz & Chen (1985); die übrigen Ansätze sind
 // vereinfachte Lehrmodelle (Quellen und offene Punkte: README.md).
-import { Heustock, spieleBelueftungNach, STANDARD, ANLAGE, ERNSTFALL, LUEFTER, BOX, BETRIEB, EINGRIFF, NACHRUESTEN, kosten, schuetthoeheUrteil } from './belueftung.js';
+import { Heustock, spieleBelueftungNach, STANDARD, ANLAGE, ERNSTFALL, LUEFTER, BOX, BETRIEB, EINGRIFF, NACHRUESTEN, ARBEIT, kosten, schuetthoeheUrteil } from './belueftung.js';
 import { belueftungsWetter } from './weather.js';
 
 export const BESTAENDE = {
@@ -314,8 +314,37 @@ export class Feld {
       nel, rp, tsTrog, nelHa, punkte, verlustTotal: 100 - 100 * tsTrog / dm0,
     };
     res.faktoren = erklaere(res, this);
+    // Heu in den Heustock (Belüftungsheu, Bodenheu): bewertet in Franken je ha = Wert des Heus im Trog − laufende Kosten
+    if (silo === SILOARTEN.belueftung || silo === SILOARTEN.bodenheu) {
+      if (!res.kosten) res.kosten = kosten({ tonnenEin: dm * 10 * ANLAGE.feldHa / 1000 / (ANLAGE.zielTs / 100), anlage: { luefter: null, dach: false, entfeuchter: false },
+        flaeche: 0, kwh: 0, arbeit: ARBEIT.verteilen, ende: null, lagerverlust, feld: feldFuerKosten(res) });
+      Object.assign(res, franken(res));
+    }
     return res;
   }
+}
+
+// ---------- Bewertung in Franken (Entscheid des Auftraggebers vom 29.11.2026: Kosten und Futterqualität entscheiden)
+// Wert des Heus in Franken je dt TS nach Qualität. Vorgabe des Auftraggebers: Top-Belüftungsdürrfutter 35, Top-Bodenheu 30,
+// ausgewaschenes oder erwärmtes Heu 25 oder tiefer, leicht schimmlig noch 15. Annahmen des Spiels (README «Offen»): Note 2
+// liegt in der Mitte zwischen Note 1 und 25, Note 4 = 20, Note 5 = 10; stark schimmlig, verbrannt oder abgetragen = 0.
+export const HEUWERT = { belueftung: 35, bodenheu: 30, note3: 25, note4: 20, note5: 10, schimmelLeicht: 15, quelle: 'Vorgabe des Auftraggebers (29.11.2026)' };
+export function heuWert(siloart, lager, ende = null) {
+  if (ende === 'brand' || ende === 'abbruch' || lager.schimmel === 'stark') return 0;
+  const top = HEUWERT[siloart] ?? HEUWERT.bodenheu;
+  const w = [top, (top + HEUWERT.note3) / 2, HEUWERT.note3, HEUWERT.note4, HEUWERT.note5][lager.note - 1];
+  return lager.schimmel === 'leicht' ? Math.min(w, HEUWERT.schimmelLeicht) : w;
+}
+// Feldarbeit für die Kosten: Fläche, Aufbereiter, Durchgänge, eingeführte TS (kg)
+export function feldFuerKosten(r) {
+  const pl = r.plan;
+  return { ha: ANLAGE.feldHa, aufbereiter: pl.aufbereiter !== 'ohne', zetten: pl.zetten?.length ?? 0, schwaden: pl.schwadZeiten?.length ?? 1, kgTs: r.ernte.dm * 10 * ANLAGE.feldHa };
+}
+// Ergebnis nach Kosten je ha: Heu im Trog (dt TS/ha) × Wert − laufende Kosten (ohne verlorenes Heu, das ist im Trog schon weg)
+export function franken(res, kostenNeu = res.kosten) {
+  const preis = heuWert(res.plan.siloart, res.heu, res.ende), dtTrog = res.tsTrog / 10;
+  const wertHa = preis * dtTrog, kostenHa = kostenNeu.laufend * kostenNeu.tonnen / ANLAGE.feldHa;
+  return { heuPreis: preis, dtTrog, wertHa, kostenHa, netto: Math.round(wertHa - kostenHa) };
 }
 
 // Wettkampfpunkte = MJ NEL/ha im Trog × Gärfaktor (Note 1–5) × Zielfaktor / 100 (auch für den Rechenweg im Niveau Profi)
@@ -859,11 +888,9 @@ function belueftungsKarten(f, r, z) {
         (luftW && l.bestelltBei == null && a.luefter !== 'stark' ? `Der Lüfter schaffte ab ${tagZeit(luftW.t)} die Soll-Luftmenge nicht: Ein stärkerer Lüfter oder weniger Höhe hätten geholfen. ` : ''),
     });
   }
-  // --- Kosten in Franken je Tonne Heu (neben den Punkten, nicht in ihnen)
+  // --- Kosten in Franken je Tonne Heu (fliessen in die Bewertung in Franken je ha ein, siehe franken)
   l.lagerverlust = r.lagerverlust; // für die Kosten: verlorenes Heu wie in der Bewertung
-  // Feldarbeit für die Kosten: Fläche, Aufbereiter, Durchgänge, eingeführte TS (kg)
-  const pl = r.plan;
-  l.feld = { ha: ANLAGE.feldHa, aufbereiter: pl.aufbereiter !== 'ohne', zetten: pl.zetten?.length ?? 0, schwaden: pl.schwadZeiten?.length ?? 1, kgTs: r.ernte.dm * 10 * ANLAGE.feldHa };
+  l.feld = feldFuerKosten(r);
   const ko = kosten(l);
   r.kosten = ko;
   const fr = (x) => `${z(x, 0)} Fr.`;
@@ -876,7 +903,7 @@ function belueftungsKarten(f, r, z) {
       `Heustock: Anlage ${fr(ko.anlage)}, Strom ${fr(ko.strom)} (${z(l.kwh, 0)} kWh), Arbeit ${fr(ko.arbeitStock)} (${z(l.arbeit, 1)} Stunden). ` +
       `Verlorenes Heu ${fr(ko.verlust)} ` +
       `Die Ansätze für Maschinen, Traktor, Lüfter, Gebläse, Strom und Arbeit stammen aus dem Kostenkatalog 2025 von Agroscope, Warmdach und Entfeuchter aus der LK Salzburg. ` +
-      'Die Kosten zählen nicht für die Punkte.',
+      'Bewertet wird der Wert des Heus im Trog minus diese Kosten (ohne verlorenes Heu, das fehlt schon im Trog).',
   });
 }
 

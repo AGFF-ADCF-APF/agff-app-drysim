@@ -331,7 +331,18 @@
     <form method="dialog">
       <h2 id="einfuellen-titel">Einfüllen: Wie kommt das Heu in die Box?</h2>
       <p id="einfuellen-lage"></p>
-      <div data-ef="verteilen"><h3>Verteilen</h3><div class="wahl" data-feld="verteilen"></div></div>
+      <div data-ef="fuder">
+        <h3>Abladen: Wohin kommt jedes Fuder?</h3>
+        <p class="hinweis" id="fuder-info"></p>
+        <div class="fuder-bild" id="fuder-bild" role="img"></div>
+        <div class="fuder-knoepfe" role="group" aria-label="Fuder abladen">
+          <button type="button" class="gross-knopf" data-platz="0"><b>vorne</b></button>
+          <button type="button" class="gross-knopf" data-platz="1"><b>Mitte</b></button>
+          <button type="button" class="gross-knopf" data-platz="2"><b>hinten</b></button>
+          <button type="button" class="leise-knopf" id="fuder-zurueck">Letztes zurück</button>
+        </div>
+      </div>
+      <div data-ef="verteilen"><h3>Danach</h3><div class="wahl" data-feld="verteilen"></div></div>
       <div data-ef="start"><h3>Lüfter</h3><div class="wahl" data-feld="start"></div></div>
       <p class="fuellhoehe" id="einfuellen-hoehe" role="status"></p>
       <div class="los"><button class="gross-knopf gruen"><b>So einfüllen</b></button></div>

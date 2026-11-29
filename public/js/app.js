@@ -1,5 +1,5 @@
 import { stundenwetter, zufallswetter } from './weather.js';
-import { BESTAENDE, STADIEN, AUFBEREITER, SILOARTEN, zinken, ablageVon, KAL, GAERFAKTOR, zielFaktor, zeitstrahl } from './model.js';
+import { BESTAENDE, STADIEN, AUFBEREITER, SILOARTEN, zinken, ablageVon, KAL, GAERFAKTOR, zielFaktor, zeitstrahl, franken, HEUWERT } from './model.js';
 import { bestandBild, stadiumBild, ertragBild, bodenBild } from './wiese.js';
 import { schnittBild, aufbereiterBild, ablageBild, zinkenBild } from './maschinen.js';
 import { WETTER, PROGNOSEN, GRUNDPLAN, gewitterAus, mitGewitter, gewitterPanne } from './scenarios.js';
@@ -11,7 +11,7 @@ import { BEGRIFFE, mitBegriffen } from './begriffe.js';
 import { Assistent } from './assistent.js';
 import { KARTEN_GRAFIK } from './grafik.js';
 import { HeustockSpiel, feldAusRunde } from './heustock.js';
-import { Heustock, BOX, LUEFTER, ANLAGE, ANSAETZE, KOSTEN_QUELLE, luefterAnsatz, kosten, fuellhoehe, schuetthoeheUrteil, druckSchaetzung, pannenAus } from './belueftung.js';
+import { Heustock, BOX, LUEFTER, ANLAGE, ANSAETZE, KOSTEN_QUELLE, luefterAnsatz, kosten, fuellhoehe, schuetthoeheUrteil, druckSchaetzung, pannenAus, fuderMengen } from './belueftung.js';
 import { istSuperuser } from './superuser.js';
 import { niveau, info as niveauInfo, gueltig as niveauGueltig, zeigt, karteSichtbar, beiWechsel, baueNiveauWahl, setzeNiveau } from './niveau.js';
 
@@ -493,35 +493,77 @@ function starteSpiel({ einstellungen, sz, wetterRef = null, plan = null, tipp = 
 // ausgebreitet) gibt es seit 24.11.2026 nicht mehr: So arbeitet in der Praxis niemand (Auftraggeber). Das Modell kann es
 // weiterhin (einfuellen.lagen = 2, Nachfüllen), damit gesicherte Runden gültig bleiben.
 const EF_OPTIONEN = {
-  verteilen: [{ wert: true, titel: 'Gleichmässig verteilen', text: 'Eine Stunde mehr Arbeit: überall gleich hoch und locker.' },
-    { wert: false, titel: 'Abladen, wie es kommt', text: 'Geht schnell. An der Abladestelle liegt das Heu höher und dichter.' }],
+  verteilen: [{ wert: true, titel: 'Mit dem Greifer ausgleichen', text: 'Eine Arbeitsstunde mehr: überall gleich hoch und locker.' },
+    { wert: false, titel: 'So lassen, wie abgeladen', text: 'Keine Arbeit mehr. Wo mehr Fuder liegen, ist das Heu höher und dichter.' }],
   start: [{ wert: 'sofort', titel: 'Lüfter läuft beim Einfüllen', text: 'Die Luft hält das Heu locker und kühl.' },
     { wert: 'danach', titel: 'Lüfter erst nach dem Einfüllen', text: 'Ruhiger zum Arbeiten. Das feuchte Heu liegt drei Stunden ohne Luft.' }],
 };
+// Einfüllen von Hand (seit 29.11.2026): Jedes Fuder wird vorne, in der Mitte oder hinten abgeladen (Verteiler bzw. Kran
+// zeigen dorthin). Danach mit dem Greifer ausgleichen (eine Arbeitsstunde) oder so lassen. Wer geschickt ablädt, spart
+// die Stunde; wer eine Stelle leer lässt oder alles auf einen Haufen kippt, bekommt Kamine und Nester (belueftung.js).
 function fuelleEin(feld, einstellungen) {
   const felder = zeigt('belueftung.einfuellen') ?? [];
-  const ef = { lagen: 1, verteilen: true, start: 'sofort' };
+  const vonHand = felder.includes('fuder');
+  const ef = { lagen: 1, verteilen: !vonHand, start: 'sofort', ...(vonHand ? { plaetze: [] } : {}) };
   einstellungen.einfuellen = ef; feld.p.einfuellen = ef;
   if (!felder.length) return Promise.resolve();
-  const d = $('#einfuellen'), start = feld.heustockStart();
+  const d = $('#einfuellen'), start = feld.heustockStart(), kgTs = start.dmFeld * 10000 * ANLAGE.feldHa;
+  const mengen = fuderMengen(kgTs), los = $('.los button', d);
   const zeichne = () => {
-    const probe = new Heustock({ ...start, einfuellen: ef }), L = probe.luftmengen(), urteil = schuetthoeheUrteil(probe.hoehe, einstellungen.bestand);
+    const fertig = !vonHand || ef.plaetze.length === mengen.length;
+    los.disabled = !fertig;
+    d.querySelectorAll('[data-platz]').forEach((b) => { b.disabled = fertig; });
+    $('#fuder-zurueck').disabled = !vonHand || !ef.plaetze.length;
+    if (vonHand) {
+      $('#fuder-info').textContent = fertig ? `Alle ${mengen.length} Fuder sind abgeladen.` : `Fuder ${ef.plaetze.length + 1} von ${mengen.length} (${z(mengen[ef.plaetze.length] / 1000 / (ANLAGE.zielTs / 100), 1)} t Heu): Tippe, wo es hinkommt.`;
+      $('#fuder-bild').innerHTML = fuderBild(ef.plaetze, mengen, kgTs, start);
+    }
+    // Probe: wie der Stock so liegt (unvollständig: so weit abgeladen; die Höhe gilt für die ganze Ernte)
+    const probeEf = vonHand && !fertig && !ef.verteilen ? { ...ef, plaetze: ef.plaetze.length ? ef.plaetze : [1] } : ef;
+    const probe = new Heustock({ ...start, einfuellen: probeEf }), L = probe.luftmengen(), urteil = schuetthoeheUrteil(probe.hoehe, einstellungen.bestand);
+    const leer = !ef.verteilen && vonHand && fertig && [0, 1, 2].some((i) => !ef.plaetze.includes(i));
     const el = $('#einfuellen-hoehe');
-    el.className = `fuellhoehe ${{ gut: 'gut', hoch: 'achtung', zuHoch: 'warnung', niedrig: 'achtung' }[urteil]}`;
-    el.textContent = `So liegt das Heu ${ef.verteilen ? '' : 'an der höchsten Stelle '}${z(probe.hoehe)} m hoch${ef.lagen === 2 ? ' (erste Lage)' : ''}. `
-      + { gut: 'Das passt für eine Charge (Richtwert 1 bis 2 m).', hoch: 'Viel für eine Charge: Richtwert 1 bis 2 m, höchstens 3 m.', zuHoch: 'Zu hoch für eine Charge: Die Luft kommt schlecht durch.', niedrig: 'Niedrig: Unter 1 m entweicht Luft ungenutzt.' }[urteil]
-      + (L.anteil < 0.95 ? ` Der ${LUEFTER[probe.luefter].name} schafft dagegen nur ${z(L.anteil * 100, 0)} % der Soll-Luftmenge.` : ' Der Lüfter bringt die volle Luftmenge.');
+    el.className = `fuellhoehe ${leer ? 'warnung' : { gut: 'gut', hoch: 'achtung', zuHoch: 'warnung', niedrig: 'achtung' }[urteil]}`;
+    el.textContent = !fertig ? 'Lade zuerst alle Fuder ab.'
+      : leer ? `Ein Teil des Rosts bleibt leer: Dort entweicht die Luft, und der Haufen daneben bekommt kaum etwas ab. ${ef.verteilen ? '' : 'Ausgleichen oder anders abladen!'}`
+        : `So liegt das Heu ${probe.saeulen.length > 1 ? 'an der höchsten Stelle ' : ''}${z(probe.hoehe)} m hoch. `
+          + { gut: 'Das passt für eine Charge (Richtwert 1 bis 2 m).', hoch: 'Viel für eine Charge: Richtwert 1 bis 2 m, höchstens 3 m.', zuHoch: 'Zu hoch für eine Charge: Die Luft kommt schlecht durch.', niedrig: 'Niedrig: Unter 1 m entweicht Luft ungenutzt.' }[urteil]
+          + (probe.saeulen.length > 1 ? ' Ungleich hoch: Die Luft nimmt den leichtesten Weg, an der dichtesten Stelle kann ein Nest entstehen.' : '')
+          + (L.anteil < 0.95 ? ` Der ${LUEFTER[probe.luefter].name} schafft dagegen nur ${z(L.anteil * 100, 0)} % der Soll-Luftmenge.` : '');
   };
-  $('#einfuellen-lage').textContent = `${z(new Heustock(start).mengeTonnen())} t Heu mit ${z(start.ts)} % TS sind eingefahren. Die Box hat ${BOX[start.anlage?.box ?? 'passend'].m2JeHa * ANLAGE.feldHa} m².`;
+  d.querySelectorAll('[data-platz]').forEach((b) => { b.onclick = () => { if (ef.plaetze.length < mengen.length) ef.plaetze.push(Number(b.dataset.platz)); zeichne(); }; });
+  $('#fuder-zurueck').onclick = () => { ef.plaetze.pop(); zeichne(); };
+  $('#einfuellen-lage').textContent = `${z(new Heustock(start).mengeTonnen())} t Heu mit ${z(start.ts)} % TS sind eingefahren, ${mengen.length} Fuder. Die Box hat ${BOX[start.anlage?.box ?? 'passend'].m2JeHa * ANLAGE.feldHa} m².`;
   for (const k of Object.keys(EF_OPTIONEN)) {
-    d.querySelector(`[data-ef="${k}"]`).hidden = !felder.includes(k);
+    d.querySelector(`[data-ef="${k}"]`).hidden = !(felder.includes(k) || (k === 'verteilen' && vonHand));
     baueWahl(d.querySelector(`[data-feld="${k}"]`), EF_OPTIONEN[k], ef, zeichne);
   }
+  d.querySelector('[data-ef="fuder"]').hidden = !vonHand;
   zeichne();
   return new Promise((fertig) => {
     d.addEventListener('close', () => fertig(), { once: true });
     d.showModal();
   });
+}
+// Box von der Seite: drei Stellen, jedes Fuder als Block in seiner Farbe, Höhe nach Masse (gleiche Dichte, nur zur Anschauung)
+function fuderBild(plaetze, mengen, kgTs, start) {
+  const W = 330, H = 170, L = 24, B = 282, boden = 140, hoch = 120, mFuder = kgTs / 3 * 1.6, x = (i) => L + i * B / 3;
+  const stapel = [0, 0, 0], bloecke = [];
+  plaetze.forEach((p, i) => {
+    const h = hoch * mengen[i] / mFuder, y = boden - stapel[p] - h;
+    bloecke.push(`<rect x="${x(p) + 4}" y="${y}" width="${B / 3 - 8}" height="${h}" rx="4" fill="${i % 2 ? 'var(--heu, #c9b24a)' : 'var(--heu-dunkel, #a8912f)'}" stroke="var(--karte)" stroke-width="2"/><text x="${x(p) + B / 6}" y="${y + h / 2 + 5}" text-anchor="middle" font-size="14" fill="#2b2b2b">${i + 1}</text>`);
+    stapel[p] += h;
+  });
+  const linie = boden - hoch * kgTs / 3 / mFuder; // so hoch läge es gleichmässig verteilt
+  return `<svg viewBox="0 0 ${W} ${H}" class="fuder-svg" aria-hidden="true">
+    <rect x="${L}" y="12" width="${B}" height="${boden - 12}" fill="none" stroke="var(--linie)" stroke-width="3"/>
+    ${[1, 2].map((i) => `<line x1="${x(i)}" x2="${x(i)}" y1="16" y2="${boden}" stroke="var(--linie)" stroke-dasharray="4 5"/>`).join('')}
+    ${bloecke.join('')}
+    <line x1="${L}" x2="${L + B}" y1="${linie}" y2="${linie}" stroke="var(--gruen)" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="${L + B - 4}" y="${linie - 5}" text-anchor="end" font-size="12" fill="var(--gruen-text, var(--gruen))">gleichmässig</text>
+    <line x1="${L - 6}" x2="${L + B + 6}" y1="${boden + 2}" y2="${boden + 2}" stroke="var(--text)" stroke-width="3" stroke-dasharray="3 3"/>
+    ${['vorne', 'Mitte', 'hinten'].map((t, i) => `<text x="${x(i) + B / 6}" y="${boden + 22}" text-anchor="middle" font-size="14" fill="var(--text)">${t}${stapel[i] === 0 && plaetze.length === mengen.length ? ' (leer)' : ''}</text>`).join('')}
+  </svg>`;
 }
 
 // ---------- Belüftungsheu: zweite Phase «Am Heustock» (js/heustock.js); die Wette rechnet den Standardbetrieb
@@ -590,6 +632,8 @@ function sterne(res) {
   if (res.note >= 5) return 0;
   // Drei Sterne («duftendes Heu») nur ohne Schimmel: Leicht muffiges Heu kann Note 2 haben, ist aber nicht perfekt
   if (res.note <= 2 && ts >= a && ts <= b && res.verlustTotal < v3 && res.ernte.asche <= 105 && (!heu || res.heu.schimmel === 'kein')) return 3;
+  // Schimmliges Heu ist nur noch wenig wert (15 statt 35 Fr. je dt TS): höchstens ein Stern
+  if (heu && res.heu.schimmel !== 'kein') return 1;
   if (res.note <= 3 && res.verlustTotal < v2) return 2;
   return 1;
 }
@@ -673,15 +717,18 @@ function zeigeErgebnis(res, sz, tipp, einstellungen) {
     : ['Das Silo stinkt nach Buttersäure – das will keine Kuh fressen.', 'Geht so – da liegt mehr drin.', 'Gute Silage!', 'Perfekte Silage – die Kühe freuen sich!'];
   $('#urteil').textContent = brand ? 'Heu, Scheune und Maschinen sind verbrannt. Schau im Zeitstrahl und in den Karten nach, wo es noch zu retten gewesen wäre.'
     : abbruch ? 'Rechtzeitig gehandelt: Die Feuerwehr hat den heissen Stock kontrolliert abgetragen. Niemand kam zu Schaden.' : urteile[n];
-  // Punkte hochzählen
-  const ziel = res.punkte, t0 = performance.now();
+  // Hauptzahl hochzählen: Heu in den Stock in Franken je ha nach Kosten (seit 29.11.2026), sonst Punkte
+  const inFranken = Number.isFinite(res.netto) && !tipp;
+  const ziel = inFranken ? res.netto : res.punkte, t0 = performance.now(), zeig = (x) => (inFranken && x > 0 ? '+' : '') + (inFranken ? x.toLocaleString('de-CH') : x);
+  $('.punkte span', $('#ergebnis')).textContent = inFranken ? 'Franken je ha nach Kosten' : 'Punkte';
+  $('.punkte', $('#ergebnis')).classList.toggle('minus', inFranken && ziel < 0);
   const zaehle = (jetzt) => {
     const f = Math.min(1, (jetzt - t0) / 1200);
-    $('#punkte').textContent = Math.round(ziel * (1 - (1 - f) ** 3));
+    $('#punkte').textContent = zeig(Math.round(ziel * (1 - (1 - f) ** 3)));
     if (f < 1) requestAnimationFrame(zaehle);
   };
   requestAnimationFrame(zaehle);
-  setTimeout(() => { $('#punkte').textContent = ziel; }, 1300); // auch wenn der Tab im Hintergrund drosselt
+  setTimeout(() => { $('#punkte').textContent = zeig(ziel); }, 1300); // auch wenn der Tab im Hintergrund drosselt
 
   letztesErgebnis = { res, sz, tipp, einstellungen };
   const e = res.ernte;
@@ -707,7 +754,7 @@ function zeigeErgebnis(res, sz, tipp, einstellungen) {
     $('.punkte', $('#ergebnis')).hidden = false;
     if (einstellungen.name) {
       const l = rangliste();
-      l.push({ ...(brand ? { vermerk: 'Brand' } : abbruch ? { vermerk: 'Abbruch' } : {}), name: einstellungen.name, punkte: res.punkte, wetter: sz.name, ts: e.ts, note: res.note, sterne: n, art: res.art, niveau: einstellungen.niveau ?? niveau(), ertrag: einstellungen.ertrag, wieseFest: !!einstellungen.wieseFest });
+      l.push({ ...(brand ? { vermerk: 'Brand' } : abbruch ? { vermerk: 'Abbruch' } : {}), name: einstellungen.name, punkte: res.punkte, ...(inFranken ? { netto: res.netto } : {}), wetter: sz.name, ts: e.ts, note: res.note, sterne: n, art: res.art, niveau: einstellungen.niveau ?? niveau(), ertrag: einstellungen.ertrag, wieseFest: !!einstellungen.wieseFest });
       speichereRangliste(l);
     }
   }
@@ -747,8 +794,14 @@ function ergebnisNiveau() {
   }));
   // Heubelüftung: Kosten neben den Punkten (nicht im Einstieg) und Zeitstrahl der eigenen Handlungen und Wendepunkte
   const lauf = res.belueftung, zeigeZs = !!lauf && (lauf.gespielt || lauf.handlungen.length > 0 || lauf.ende === 'brand');
-  $('#kosten-zeile').hidden = !(lauf && zahlen && res.kosten);
-  if (lauf && res.kosten) $('#kosten-zeile').textContent = `Laufende Kosten: ${z(kostenJetzt(lauf).total, 0)} Fr. je Tonne Heu`;
+  const fr = Number.isFinite(res.netto) && !tipp ? franken(res, lauf ? kostenJetzt(lauf) : res.kosten) : null;
+  $('#kosten-zeile').hidden = !fr;
+  if (fr) {
+    $('#kosten-zeile').textContent = zahlen
+      ? `Heu im Trog ${z(fr.dtTrog, 1)} dt TS × ${z(fr.heuPreis, 2)} Fr. = ${z(fr.wertHa, 0)} Fr., laufende Kosten ${z(fr.kostenHa, 0)} Fr. je ha`
+      : `Wert des Heus ${z(fr.wertHa, 0)} Fr., Kosten ${z(fr.kostenHa, 0)} Fr. je ha`;
+    if (Object.keys(eigenePreise).length) $('#punkte').textContent = (fr.netto > 0 ? '+' : '') + fr.netto.toLocaleString('de-CH');
+  }
   $('#zeitstrahl-karte').hidden = !zeigeZs;
   if (zeigeZs) {
     const zs = zeitstrahl(lauf, z0).filter((x) => zahlen || x.stufe !== 'neutral' || (x.art === 'handlung' && !x.text.startsWith('Lüfter:')));
@@ -807,7 +860,7 @@ function kostenRechenweg(lauf) {
     + zeile('Total', `<b>${z(k.total)} Fr. je t Heu</b>`)
     + zeile('Luftmenge', `mindestens ${z(lauf.luftMin * 100, 0)} %, im Mittel ${z(lauf.luftMittel * 100, 0)} % der Soll-Luftmenge von ${z(ANLAGE.luft, 2)} m³/s je m²; Stock bis ${z(lauf.hoeheMax)} m`)
     + '</tbody></table><div class="preise">' + felder.map((x) => `<label>${esc(ANSAETZE[x].name)} (${esc(ANSAETZE[x].einheit)})<input name="preis-${x}" inputmode="decimal" value="${String(P[x]).replace('.', ',')}"><small>${esc(ANSAETZE[x].quelle)}</small></label>`).join('')
-    + `</div><p class="hinweis">Ändere die Ansätze und sieh, wie sich die Kosten verschieben. Quelle: ${esc(KOSTEN_QUELLE)}; Maschinen ohne Bedienung und ohne MWST, Hoftechnik als Jahreskosten ohne Strom. Die Kosten zählen nicht für die Punkte.</p>`;
+    + `</div><p class="hinweis">Ändere die Ansätze und sieh, wie sich die Kosten verschieben. Quelle: ${esc(KOSTEN_QUELLE)}; Maschinen ohne Bedienung und ohne MWST, Hoftechnik als Jahreskosten ohne Strom. Die laufenden Kosten (ohne verlorenes Heu) werden vom Wert des Heus abgezogen.</p>`;
 }
 
 // ---------- Profi: Rechenwege, Kalibrierung, Modell gegen Messung, Datenexport und Begründungsaufgaben
@@ -837,6 +890,15 @@ function rechenweg(res, sz, tipp) {
           + zeile('Belüftungsdauer (Lehrmodell)', `Wasser / (0,4 × mittleres Dampfdruckdefizit tagsüber) ≈ ${z(h.belueftTage, 1)} Tage`)
         : '')
       + zeile('Sinnenprüfung', `100 − Geruch ${z(h.abzug.geruch, 0)} − Farbe ${z(h.abzug.farbe, 0)} − Gefüge ${z(h.abzug.gefuege, 0)} − Erde ${z(h.abzug.verunreinigung, 0)} = ${h.punkte} Punkte → Note ${h.note}`)
+      + '</tbody></table>';
+  }
+  if (Number.isFinite(res.netto)) {
+    const fr = franken(res, res.belueftung ? kostenJetzt(res.belueftung) : res.kosten);
+    html += '<h3>Ergebnis nach Kosten (Franken je ha)</h3><table class="rechnung"><tbody>'
+      + zeile('Wert des Heus', `${res.plan.siloart === 'belueftung' ? 'Belüftungsheu' : 'Bodenheu'}, Note ${res.note}${res.heu.schimmel !== 'kein' ? `, ${res.heu.schimmel} schimmlig` : ''}: ${z(fr.heuPreis, 2)} Fr. je dt TS (${esc(HEUWERT.quelle)}; Note 2, 4, 5 und stark schimmlig sind Annahmen)`)
+      + zeile('Heu im Trog', `${z(fr.dtTrog, 1)} dt TS/ha × ${z(fr.heuPreis, 2)} Fr. = ${z(fr.wertHa, 0)} Fr.`)
+      + zeile('Laufende Kosten', `${z(fr.kostenHa, 0)} Fr. je ha (ohne verlorenes Heu)`)
+      + zeile('Ergebnis', `<b>${z(fr.netto, 0)} Fr. je ha</b>`)
       + '</tbody></table>';
   }
   if (res.belueftung && res.kosten) html += kostenRechenweg(res.belueftung);
@@ -920,9 +982,15 @@ const RL = 'drysim-rangliste';
 const rangliste = () => lies(localStorage, RL) ?? [];
 const speichereRangliste = (l) => schreib(localStorage, RL, l);
 function zeigeRangliste() {
-  const l = rangliste().sort((a, b) => b.punkte - a.punkte).slice(0, 10);
-  $('#rangliste').innerHTML = l.length
-    ? l.map((e) => `<li><span>${esc(e.name)}<small>${niveauGueltig(e.niveau) ? `<span class="niveau-marke ${e.niveau}">${niveauInfo(e.niveau).name}</span> · ` : ''}${e.vermerk ? `<b class="vermerk">${esc(e.vermerk)}</b> · ` : ''}${e.art === 'heu' ? 'Heu' : 'Silage'} · ${esc(e.wetter)} · ${Number.isFinite(e.ertrag) ? `Wiese ${z(e.ertrag, 0)} dt${e.wieseFest ? ' (vorgegeben)' : ''} · ` : ''}${z(e.ts, 0)} % TS · Note ${e.note}</small></span><strong>${e.punkte}</strong></li>`).join('')
+  // Heu in den Stock (Belüftungsheu, Bodenheu): Franken je ha nach Kosten, Brand und Abbruch zuletzt.
+  // Silage, Heuballen und ältere Runden: Punkte.
+  const alle = rangliste(), schlecht = (e) => (e.vermerk === 'Brand' ? 2 : e.vermerk === 'Abbruch' ? 1 : 0);
+  const fr = alle.filter((e) => Number.isFinite(e.netto)).sort((a, b) => schlecht(a) - schlecht(b) || b.netto - a.netto).slice(0, 10);
+  const pk = alle.filter((e) => !Number.isFinite(e.netto)).sort((a, b) => b.punkte - a.punkte).slice(0, 10);
+  const zeile = (e) => `<li><span>${esc(e.name)}<small>${niveauGueltig(e.niveau) ? `<span class="niveau-marke ${e.niveau}">${niveauInfo(e.niveau).name}</span> · ` : ''}${e.vermerk ? `<b class="vermerk">${esc(e.vermerk)}</b> · ` : ''}${e.art === 'heu' ? 'Heu' : 'Silage'} · ${esc(e.wetter)} · ${Number.isFinite(e.ertrag) ? `Wiese ${z(e.ertrag, 0)} dt${e.wieseFest ? ' (vorgegeben)' : ''} · ` : ''}${z(e.ts, 0)} % TS · Note ${e.note}</small></span><strong>${Number.isFinite(e.netto) ? `${e.netto > 0 ? '+' : ''}${e.netto.toLocaleString('de-CH')}<small>Fr./ha</small>` : e.punkte}</strong></li>`;
+  $('#rangliste').innerHTML = fr.length || pk.length
+    ? (fr.length ? `<li class="gruppe">Heu in den Stock: Franken je ha nach Kosten</li>${fr.map(zeile).join('')}` : '')
+      + (pk.length ? `<li class="gruppe">${fr.length ? 'Silage, Heuballen und ältere Runden: Punkte' : 'Punkte'}</li>${pk.map(zeile).join('')}` : '')
     : '<li class="leer">Noch niemand. Gib beim Einsatz einen Namen ein, dann erscheinst du hier.</li>';
 }
 $('#rangliste-leeren').addEventListener('click', () => {

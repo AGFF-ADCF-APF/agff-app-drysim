@@ -634,3 +634,9 @@ dialog .niveau-wahl { grid-template-columns: minmax(0, 1fr); }
 #s-wiese.fest .wahlkarte[aria-pressed="false"], #s-wiese.fest .plusminus { display: none; }
 #s-wiese.fest .wahlkarte:disabled { opacity: 1; cursor: default; }
 #s-wiese.fest input[type="range"] { display: none; }
+
+/* Rangliste in zwei Gruppen (Franken je ha, Punkte); Ergebnis nach Kosten negativ */
+.rangliste li.gruppe { display: block; font-weight: 700; color: var(--leise); font-size: .95rem; padding: 8px 0 2px; border: 0; background: none; counter-increment: none; }
+.rangliste li.gruppe::before { content: none; }
+.rangliste strong small { font-size: .7em; font-weight: 400; margin-left: 2px; }
+.punkte.minus strong { color: var(--rot); }

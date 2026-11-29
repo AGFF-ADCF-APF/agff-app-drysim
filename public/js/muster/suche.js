@@ -11,9 +11,11 @@ const START = 5;
 // Bedingung für die günstigste Variante (Annahme, Konzept 11: «Qualität mindestens gut»): lagerfähig am Ende der
 // Belüftung, kein Schimmel, kein Brand oder Abbruch, Heuqualität Note 1 oder 2.
 export const GUENSTIG_BEDINGUNG = { noteMax: 2, schimmel: 'kein' };
-export const SUCHE_VERSION = 2; // 2: mit Umschichten (24.11.2026)
+export const SUCHE_VERSION = 3; // 2: mit Umschichten (24.11.2026); 3: Bewertung in Franken je ha, Anlage fest, Fuder (29.11.2026)
 
 const AUFBEREITER = ['walzen', 'ohne', 'zinken', 'buerste'];
+// Fuder reihum vorne, Mitte, hinten abladen (ohne Greifer): so gleichmässig, wie es mit ganzen Fudern geht
+const REIHUM = Array.from({ length: 12 }, (_, i) => i % 3);
 const SONDE_UM = 8; // Heusonde täglich um 8 Uhr (Messkalender LK Salzburg: in den ersten Tagen täglich)
 
 // Ein Plan ist ein normales Protokoll: Arbeitsgänge auf dem Feld (Stunden ab Tag 1, 00:00) und am Heustock
@@ -41,13 +43,14 @@ export function planAusRunde(plan, { betrieb = null, heustockLog = null } = {}) 
 export function kennzahlen(res) {
   const l = res.belueftung;
   return {
-    punkte: res.punkte, note: res.note, kosten: res.kosten?.total ?? Infinity, ende: l.ende, schimmel: res.heu.schimmel,
+    punkte: res.punkte, netto: res.netto ?? -Infinity, note: res.note, kosten: res.kosten?.total ?? Infinity, ende: l.ende, schimmel: res.heu.schimmel,
     tsEin: res.ernte.ts, verlust: res.verlustTotal, stunden: (res.kosten?.feldStunden ?? 0) + l.arbeit, lagerfaehig: l.lagerfaehig,
   };
 }
 export const erfuelltGuenstig = (k) => k.ende === 'lagerfaehig' && k.schimmel === GUENSTIG_BEDINGUNG.schimmel && k.note <= GUENSTIG_BEDINGUNG.noteMax;
 // Vergleich, deterministisch: bei Gleichstand gewinnt der zuerst gefundene Plan
-const besserBeste = (a, b) => !b || a.punkte > b.punkte || (a.punkte === b.punkte && a.kosten < b.kosten - 1e-9);
+// Beste Variante: höchstes Ergebnis nach Kosten in Franken je ha (seit 29.11.2026), bei Gleichstand mehr Punkte
+const besserBeste = (a, b) => !b || a.netto > b.netto || (a.netto === b.netto && a.punkte > b.punkte);
 const besserGuenstig = (a, b) => erfuelltGuenstig(a) && (!b || a.kosten < b.kosten - 1e-9 || (Math.abs(a.kosten - b.kosten) <= 1e-9 && a.punkte > b.punkte));
 
 // Heusonde täglich um 8 Uhr nach dem Einführen bis zum Spielende am Stock (10 Tage)
@@ -112,7 +115,8 @@ export function suche({ setup, wetter, erlaubt = {}, vorgaben = [], fortschritt 
     const a = { ...anlageBasis, ...(o.anlage ?? {}) };
     return {
       maehen: o.maehen, zetten: o.zetten, schwaden: o.schwaden ?? o.ernte - 2, ernte: o.ernte,
-      einstellungen: { aufbereiter: o.aufbereiter ?? setup.aufbereiter, schnitthoehe: o.schnitthoehe ?? 7, zetterHoehe: 3, schwaderHoehe: 3, ablage: 85, anlage: a, einfuellen: einfBasis },
+      einstellungen: { aufbereiter: o.aufbereiter ?? setup.aufbereiter, schnitthoehe: o.schnitthoehe ?? 7, zetterHoehe: 3, schwaderHoehe: 3, ablage: 85, anlage: a, einfuellen: o.ohneGreifer ? { ...einfBasis, verteilen: false, plaetze: REIHUM } : einfBasis },
+      ohneGreifer: !!o.ohneGreifer,
       betrieb: { luefter: o.luefter ?? 'intervall', dach: hatDach(a), entfeuchter: hatEntf(a) && !!o.entfeuchterEin },
       heustockLog: [...sondenLog(o.ernte), ...(o.umschichten ? [{ t: o.ernte + o.umschichten, art: 'umschichten' }] : [])],
       umschichten: o.umschichten ?? null,
@@ -152,7 +156,7 @@ export function suche({ setup, wetter, erlaubt = {}, vorgaben = [], fortschritt 
   kombis(0, {});
   const nachbarn = (plan) => {
     const o = { maehen: plan.maehen, zetten: plan.zetten, ernte: plan.ernte, schwaden: plan.schwaden, aufbereiter: plan.einstellungen.aufbereiter, anlage: plan.einstellungen.anlage,
-      luefter: plan.betrieb.luefter, entfeuchterEin: plan.betrieb.entfeuchter, schnitthoehe: plan.einstellungen.schnitthoehe, umschichten: plan.umschichten };
+      luefter: plan.betrieb.luefter, entfeuchterEin: plan.betrieb.entfeuchter, schnitthoehe: plan.einstellungen.schnitthoehe, umschichten: plan.umschichten, ohneGreifer: plan.ohneGreifer };
     const out = [];
     for (const a of anlageWahl) out.push({ ...o, anlage: { ...o.anlage, ...a } });
     for (const luefter of ['intervall', 'dauer']) for (const entfeuchterEin of [false, true]) out.push({ ...o, luefter, entfeuchterEin });
@@ -160,6 +164,7 @@ export function suche({ setup, wetter, erlaubt = {}, vorgaben = [], fortschritt 
     for (const dt of [-1, 1]) out.push({ ...o, schwaden: o.schwaden + dt });
     if (erlaubt.aufbereiter !== false) for (const aufbereiter of AUFBEREITER) out.push({ ...o, aufbereiter });
     out.push({ ...o, schnitthoehe: o.schnitthoehe === 7 ? 8 : 7 });
+    out.push({ ...o, ohneGreifer: !o.ohneGreifer });
     if (umschichtenErlaubt) for (const umschichten of [null, UMSCHICHTEN_PRAXIS[0], (UMSCHICHTEN_PRAXIS[0] + UMSCHICHTEN_PRAXIS[1]) / 2, UMSCHICHTEN_PRAXIS[1]]) out.push({ ...o, umschichten });
     return out.map(planVon);
   };

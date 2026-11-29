@@ -29,9 +29,10 @@ export const TABELLE = {
     feld: { ampel: false, vorschlag: false, zahlen: true, profi: false },
     ergebnis: { karten: ['einstieg', 'praxis'], kurz: false, zahlen: true, rueckblick: true, rechenweg: false, export: false, aufgaben: false },
     assistent: { stufe: null, nurAufWunsch: false },
-    // Lüfter, Warmluft und Entfeuchter wählen (Entfeuchter auf Wunsch des Auftraggebers auch in Praxis), Höhe sehen und verteilen, Heusonde als Handlung, dazu Umschichten und Lüfter holen; Nachrechnen freiwillig
-    belueftung: { steuerung: 'praxis', anzeige: 'zahlen', aufgabe: 'wasserentzug', anlage: ['luefter', 'dach', 'entfeuchter'], kennlinie: false, einfuellen: ['verteilen', 'start'], messen: 'hand',
-      eingriffe: ['umschichten', 'luefterHolen'], ernstfall: 'warnung', pannen: false, kosten: false, karten: 'alle' },
+    // Anlage vorgegeben (Entscheid des Auftraggebers 29.11.2026: eine Mechanisierung, eine Box; bewertet wird das Management),
+    // Fuder selbst abladen, Lüfterstart wählen, Heusonde als Handlung, Umschichten; Nachrechnen freiwillig
+    belueftung: { steuerung: 'praxis', anzeige: 'zahlen', aufgabe: 'wasserentzug', anlage: [], kennlinie: false, einfuellen: ['fuder', 'start'], messen: 'hand',
+      eingriffe: ['umschichten'], ernstfall: 'warnung', pannen: false, kosten: false, karten: 'alle' },
   },
   profi: {
     name: 'Profi', zeichen: '●●●', fuer: 'Höhere Fachschule und Hochschule',
@@ -40,10 +41,10 @@ export const TABELLE = {
     feld: { ampel: false, vorschlag: false, zahlen: true, profi: true },
     ergebnis: { karten: ['einstieg', 'praxis', 'profi'], kurz: false, zahlen: true, rueckblick: true, rechenweg: true, export: true, aufgaben: true },
     assistent: { stufe: 'fachlich', nurAufWunsch: true },                  // Traktor meldet sich nur auf Wunsch
-    // Alles wählen mit Kennlinie und Kosten, Messraster und Messkalender, Auslagern, Pannen; nur Messwerte.
+    // Anlage vorgegeben wie in Praxis; Kosten mit Rechenweg, Messraster und Messkalender, Auslagern, Pannen; nur Messwerte.
     // Nachfüllen nur noch für gesicherte Runden mit zwei Lagen (Knopf erscheint nur dann)
-    belueftung: { steuerung: 'praxis', anzeige: 'zahlen', aufgabe: 'wasserentzug', anlage: ['luefter', 'dach', 'entfeuchter', 'box'], kennlinie: true, einfuellen: ['verteilen', 'start'], messen: 'raster',
-      eingriffe: ['umschichten', 'luefterHolen', 'auslagern', 'nachfuellen'], ernstfall: 'werte', pannen: true, kosten: true, karten: 'alle' },
+    belueftung: { steuerung: 'praxis', anzeige: 'zahlen', aufgabe: 'wasserentzug', anlage: [], kennlinie: false, einfuellen: ['fuder', 'start'], messen: 'raster',
+      eingriffe: ['umschichten', 'auslagern', 'nachfuellen'], ernstfall: 'werte', pannen: true, kosten: true, karten: 'alle' },
   },
 };
 export const NIVEAUS = Object.keys(TABELLE);

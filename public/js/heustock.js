@@ -181,7 +181,8 @@ export class HeustockSpiel {
     this.root.classList.toggle('brennt', r.ende === 'brand');
     try { localStorage.removeItem(RUNDE); } catch { /* egal */ }
     this.zeichne();
-    setTimeout(() => { this.stop(); this.onEnde(r); }, 900);
+    // Beim Brand bleibt das Bild länger stehen, damit man sieht, was passiert ist
+    setTimeout(() => { this.stop(); this.onEnde(r); }, r.ende === 'brand' ? 3500 : 900);
   }
 
   // ---------- Entscheidungen
@@ -592,7 +593,14 @@ function stockBild(sicht, p, e, w, opt, brennt = false) {
     teile.push(`<text x="${xa + bS / 2}" y="${yRost + 32}" text-anchor="middle" class="hs-stelle">${SAEULEN[k]}</text>`);
     if (st && !opt.ampel) teile.push(`<text x="${xa + bS / 2}" y="${yRost + 46}" text-anchor="middle" class="hs-stelle">${sicht.jetzt - st.t === 0 ? 'jetzt' : `vor ${sicht.jetzt - st.t} h`}</text>`);
   });
-  if (brennt) teile.push(`<text x="${(x0 + x1) / 2}" y="${yOben - 14}" text-anchor="middle" class="hs-klein" fill="var(--rot)">Brand!</text>`);
+  if (brennt) {
+    // Brand: Glut im Stock, Flammen über jeder Säule, Rauch steigt durchs Dach (Animation in heustock.css, ruhig bei reduzierter Bewegung)
+    const flamme = (cx, yb, s, i) => `<path class="hs-flamme f${i % 3}" style="transform-origin:${cx}px ${yb}px" d="M${cx - 14 * s} ${yb} C${cx - 18 * s} ${yb - 22 * s} ${cx - 4 * s} ${yb - 26 * s} ${cx} ${yb - 46 * s} C${cx + 6 * s} ${yb - 28 * s} ${cx + 20 * s} ${yb - 22 * s} ${cx + 14 * s} ${yb} Z"/>`;
+    teile.push(`<rect x="${x0}" y="${yOben}" width="${x1 - x0}" height="${yRost - yOben}" class="hs-glut"/>`);
+    for (let i = 0; i < 6; i++) teile.push(flamme(x0 + 22 + i * (x1 - x0 - 44) / 5, yOben + 24, i % 2 ? 0.8 : 1.1, i));
+    for (let i = 0; i < 4; i++) teile.push(`<circle class="hs-rauch r${i}" cx="${x0 + 40 + i * 50}" cy="${yOben - 4}" r="${10 + 3 * i}"/>`);
+    teile.push(`<text x="${(x0 + x1) / 2}" y="${yOben - 14}" text-anchor="middle" class="hs-klein hs-brandtext">Brand!</text>`);
+  }
   // Rost, Lüfter, Pfeile (dicker, wo mehr Luft durchgeht: Kamin)
   teile.push(`<line x1="${x0}" x2="${x1}" y1="${yRost + 6}" y2="${yRost + 6}" stroke="var(--leise)" stroke-width="3" stroke-dasharray="6 4"/>`);
   teile.push(`<g class="hs-luefter${laeuft ? ' dreht' : ''}" transform="translate(32 ${yRost + 4})"><circle r="20" fill="var(--karte)" stroke="var(--leise)" stroke-width="3"/><path d="M0 0 L0 -15 A15 15 0 0 1 13 -7 Z M0 0 L13 7 A15 15 0 0 1 -0 15 Z M0 0 L-13 7 A15 15 0 0 1 -13 -7 Z" fill="var(--blau)"/><title>Lüfter</title></g>`);

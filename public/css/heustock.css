@@ -106,3 +106,26 @@
   #heustock.automatik .hs-leiste-knoepfe, #heustock.abspielen .hs-leiste-knoepfe { display: none; }
   [data-screen="heustock"] .assist { bottom: calc(150px + env(safe-area-inset-bottom)); }
 }
+
+/* Einfüllen von Hand: Fuder antippen (vorne, Mitte, hinten) */
+.fuder-bild { max-width: 420px; margin: 4px auto; }
+.fuder-svg { width: 100%; height: auto; display: block; }
+.fuder-knoepfe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0; }
+.fuder-knoepfe .gross-knopf { min-height: 56px; justify-content: center; }
+.fuder-knoepfe .leise-knopf { grid-column: 1 / -1; justify-self: center; }
+.fuder-knoepfe button:disabled { opacity: .45; }
+#einfuellen .los button:disabled { opacity: .45; }
+
+/* Brand am Heustock */
+.hs-svg .hs-glut { fill: #d8431c; opacity: .35; animation: hs-glut 1.4s ease-in-out infinite alternate; }
+.hs-svg .hs-flamme { fill: #f39a1e; stroke: #d8431c; stroke-width: 2; animation: hs-flacker .5s ease-in-out infinite alternate; }
+.hs-svg .hs-flamme.f1 { fill: #f6c21c; animation-duration: .38s; }
+.hs-svg .hs-flamme.f2 { animation-duration: .62s; animation-delay: .1s; }
+.hs-svg .hs-rauch { fill: #5b5b5b; opacity: 0; animation: hs-rauch 3s ease-out infinite; }
+.hs-svg .hs-rauch.r1 { animation-delay: .7s; } .hs-svg .hs-rauch.r2 { animation-delay: 1.4s; } .hs-svg .hs-rauch.r3 { animation-delay: 2.1s; }
+.hs-svg .hs-brandtext { fill: var(--rot); font-weight: 700; font-size: 18px; }
+#heustock.brennt .hs-bild { box-shadow: 0 0 0 4px var(--rot) inset; }
+@keyframes hs-flacker { from { transform: scale(1, .82) skewX(-4deg); } to { transform: scale(.94, 1.12) skewX(5deg); } }
+@keyframes hs-glut { from { opacity: .2; } to { opacity: .5; } }
+@keyframes hs-rauch { 0% { opacity: 0; transform: translateY(0) scale(.6); } 25% { opacity: .55; } 100% { opacity: 0; transform: translateY(-46px) scale(1.6); } }
+@media (prefers-reduced-motion: reduce) { .hs-svg .hs-flamme, .hs-svg .hs-glut, .hs-svg .hs-rauch { animation: none; } .hs-svg .hs-rauch { opacity: .4; } }
