@@ -89,11 +89,11 @@ ${inhalt}
       <a href="${hoch}lernen.html">Begriffe und Hintergründe</a>
       <a href="${hoch}szenario/bilderbuch.html">Szenarien</a>
       <a href="${hoch}unterricht.html">Für Lehrpersonen</a>
-      <a href="${FUTTER}">Futterbeurteilung</a>
-      <a href="${APPS}/drywatch/">Heutrocknung</a>
       <a href="https://www.agff.ch" rel="noopener">AGFF</a>
     </nav>
+    <agff-apps app="heureka"><a href="${FUTTER}">Futterbeurteilung</a> <a href="${APPS}/drywatch/">Heutrocknung</a></agff-apps>
   </footer>
+  <script src="${hoch}agff-apps.js" defer></script>
   <script type="module" src="${hoch}js/modus.js"></script>
 </body>
 </html>
