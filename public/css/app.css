@@ -629,3 +629,8 @@ dialog .niveau-wahl { grid-template-columns: minmax(0, 1fr); }
 .muster-variante p { margin: 4px 0; }
 #muster-karte figure { max-width: 720px; }
 .muster-variante button { min-height: 48px; }
+
+/* Wiese für den Klassenwettkampf vorgegeben (?code=… oder ?wiese=…): nur die vorgegebene Wahl zeigen, nichts ist verstellbar */
+#s-wiese.fest .wahlkarte[aria-pressed="false"], #s-wiese.fest .plusminus { display: none; }
+#s-wiese.fest .wahlkarte:disabled { opacity: 1; cursor: default; }
+#s-wiese.fest input[type="range"] { display: none; }

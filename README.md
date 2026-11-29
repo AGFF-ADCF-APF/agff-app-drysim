@@ -9,7 +9,7 @@ Läuft seit 23.11.2026 unter <https://app.graswachstum.ch/heureka/> (all-inkl); 
 - **Prognose**: Ein Szenario ist vorgegeben. Die Studierenden tippen zuerst TS, Rohasche und Gärnote, dann läuft die Simulation im Schnelldurchlauf und deckt das Ergebnis auf.
 - **Erklär-Knöpfe**: Beim Ergebnis erklärt jeder Faktor, was passiert ist (z.B. „5 cm Schnitthöhe → +18 g Rohasche → Clostridien → Buttersäure“). Das ist näher an der Schweizer Sicht („Hast du alles richtig gemacht, damit es gut werden musste?“). Die DLG-Laborbewertung wird nur als Ergebnis gezeigt.
 
-Für den Wettkampf bekommen alle dasselbe Wetter, entweder eine feste Wetterlage oder ein Zufallswetter mit Code: `…/heureka/?wetter=gewitter` oder `…/heureka/?code=KLASSE3`.
+Für den Wettkampf bekommen alle dasselbe Wetter, entweder eine feste Wetterlage oder ein Zufallswetter mit Code: `…/heureka/?wetter=gewitter` oder `…/heureka/?code=KLASSE3`. Seit 29.11.2026 ist dabei auch die Wiese für alle gleich: Mit `?code=…` oder `&wiese=fest` gilt die Standardwiese (ausgewogen, Ähren-/Rispenschieben, 30 dt TS/ha, ebener Boden), mit `&wiese=klee,4,45[,maulwurf]` eine eigene, `&wiese=frei` lässt die Wahl offen. Grund: Der frei wählbare Ertrag bestimmte die Punkte stärker als die Arbeit (20 / 30 / 45 dt ergeben bei gleicher Runde rund 105 / 157 / 233 Punkte). Die Rangliste zeigt den Ertrag jeder Runde.
 
 ## Aufbau
 
@@ -55,6 +55,7 @@ Umgesetzt nach zwei UX-Gutachten (Handy/Beamer, Lesbarkeit/SEO):
 - **Handy:** feste Daumenleiste unten mit den vier Arbeitsgängen, dichte Anzeigen, Touch-Ziele mindestens 48 px, grosse Regler-Griffe mit +/−-Knöpfen.
 - **Bedienung ohne Halten:** Alle Knöpfe lösen mit einem Klick oder einer Taste aus, auch Mähen, Einfahren, die Eingriffe am Heustock und der Feueralarm (Entscheid des Auftraggebers vom 23.11.2026; vorher mussten unumkehrbare Handlungen 0,7 s gedrückt gehalten werden).
 - **Tastatur (Beamer):** Leertaste Pause, `1`–`3` Tempo, `+` eine Stunde weiter, `M` `Z` `S` `E` Arbeitsgänge.
+- **Handy am Heustock:** feste Leiste unten mit Zeit (▶ oder +1 h, +6 h), Lüfter (springt zu den Schaltern; bei gefallener Sicherung schaltet er sie ein), Heusonde und Greifer, darüber die letzte Meldung. Vorher lagen Uhr, Schalter und Meldungen bis zu drei Bildschirmlängen auseinander.
 - **Datensicherheit:** Die Runde wird als Protokoll der Arbeitsgänge im Browser gesichert (12 h) und lässt sich exakt nachspielen („Runde fortsetzen“). Einstellungen bleiben pro Sitzung erhalten. Beim Wechsel in den Hintergrund pausiert das Spiel.
 - **Ruhiger Modus:** Die Zeit läuft nur auf Knopfdruck (+1 h, +3 h), ohne Zeitdruck.
 - **Lesbarkeit:** Schrift mindestens 15 px, Kontraste mindestens WCAG AA, Symbole zusätzlich zur Farbe, Darstellungsumschalter wie in Futter v2 (ein Knopf mit Symbol schaltet reihum Normal → Draussen mit starkem Kontrast und grossen Zielen → Nacht; gemerkt im Browser unter `drysimTheme`/`drysimOutdoor`, gesetzt von `js/boot.js` vor dem ersten Zeichnen), Erklärkarten als Aussage / Gründe / Tipp, Fachbegriffe mit Erklärung.
@@ -206,6 +207,8 @@ Abweichung zum Konzept (Entscheid des Auftraggebers vom 23.11.2026): Der Entfeuc
 ## Offen / im Büro weiterentwickeln
 
 - [ ] Musterlösungen: Die Suche ist kein Beweis des Optimums. Umschichten nach 24, 36 oder 48 Stunden wird probiert (wo das Niveau es kennt), gewinnt aber nie: Die Suche füllt immer gleichmässig ein, und dort bringt Umschichten im Modell nur 1–3 Stunden kürzere Belüftung bei 1 % Bröckelverlust und 1,5 Arbeitsstunden. Auslagern wird nicht gesucht. Anmeldung live mit Lehrpersonen-Konto noch bestätigen (siehe «Geprüft»). Erledigt seit dem Umzug: eigenes Recht `heureka.teacher` in der zentralen Anmeldung.
+
+- [ ] Prüfung der Heubelüftung vom 29.11.2026 (durchgespielt und rund 300 Varianten gerechnet), noch offen: Am Heustock ist «Intervall» ohne Eingreifen bei allen geprüften Wetterlagen gleich gut oder besser als jede Bedienung von Hand; mit laufendem Lüfter wird der Stock nie wärmer als 38 °C; die Heusonde ändert keine Punkte. Die Kosten zählen nicht für die Punkte (Entfeuchter und grosse Box gewinnen immer), die grosse Box kostet nichts, rund 70 % der Kosten stammen aus der Feldarbeit. Die schlechteste Schicht bestimmt die Note des ganzen Stocks. Gute Runden liegen eng beieinander (139–160 Punkte). Idee: Einfüllen von Hand (Fuder einzeln platzieren), damit Verteilen, Messen und Umschichten zusammenhängen. Behoben am 29.11.2026: Wiese im Wettkampf vorgegeben, Automatik hält bei gefallener Sicherung an, drei Sterne nur ohne Schimmel, Hinweistexte.
 
 - [ ] Betriebe, Fläche und Arbeitszeit: Konzept in `docs/konzept-betriebe-flaeche-arbeit.md` (Stand 23.11.2026), offene Entscheide in Abschnitt 13
 

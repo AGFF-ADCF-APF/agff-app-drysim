@@ -328,6 +328,7 @@ document.querySelectorAll('[data-sprung]').forEach((b) => b.addEventListener('cl
 }));
 
 // ---------- Niveau im Einsatz: Einstieg wählt nur Wetter und Silage/Heu, der Rest ist sinnvoll voreingestellt
+const WIESE_FEST = wieseAusAdresse(new URLSearchParams(location.search)); // vorgegebene Wiese (Klassenwettkampf), siehe sperreWiese
 const voreingestellt = new Set(); // Regler, die das Niveau gesetzt hat und die der Spieler nicht angefasst hat
 function einsatzNiveau(wechsel = false) {
   const kurz = zeigt('einsatz.kurz');
@@ -346,6 +347,7 @@ function einsatzNiveau(wechsel = false) {
   zeigeAnlage();
   maschinenBilder();
   aktualisiereOffen();
+  sperreWiese();
 }
 $('#mehr-knopf').addEventListener('click', () => {
   const offen = !setup.classList.contains('mehr-offen');
@@ -367,6 +369,40 @@ einsatzNiveau(!lies(sessionStorage, SK));
     baueWahl($('[data-feld="wetter"]', setup), 'wetter', wahl, nachWahl);
   }
 }
+// Wiese aus der Adresse: Im Klassenwettkampf spielen alle mit derselben Wiese, sonst bestimmt der gewählte Ertrag die
+// Punkte stärker als die Arbeit (20 / 30 / 45 dt TS/ha ergeben bei gleicher Runde rund 105 / 157 / 233 Punkte).
+// ?code=… legt die Standardwiese fest (GRUNDPLAN); ?wiese=fest dasselbe mit ?wetter=…; ?wiese=klee,4,45[,maulwurf] eine
+// eigene (Bestand, Stadium, Ertrag, Boden); ?wiese=frei lässt die Wahl trotz Code offen.
+function wieseAusAdresse(q) {
+  const w = q.get('wiese');
+  if (w === 'frei' || (!w && !q.get('code'))) return null;
+  const v = { bestand: GRUNDPLAN.bestand, stadium: GRUNDPLAN.stadium, ertrag: GRUNDPLAN.ertrag, boden: GRUNDPLAN.boden };
+  if (w && w !== 'fest') {
+    const [b, s, e, bo] = w.split(',').map((x) => x.trim());
+    if (b in BESTAENDE) v.bestand = b;
+    if (s in STADIEN) v.stadium = Number(s);
+    if (Number(e) >= 20 && Number(e) <= 45) v.ertrag = Math.round(Number(e));
+    if (['eben', 'maulwurf'].includes(bo)) v.boden = bo;
+  }
+  return v;
+}
+// Vorgegebene Wiese eintragen und sperren (auch nach einem Niveauwechsel, der die Auswahl neu aufbaut)
+function sperreWiese() {
+  if (!WIESE_FEST) return;
+  Object.assign(wahl, { bestand: WIESE_FEST.bestand, stadium: WIESE_FEST.stadium, boden: WIESE_FEST.boden });
+  setup.ertrag.value = WIESE_FEST.ertrag; setup.ertragAus.value = `${WIESE_FEST.ertrag} dt TS/ha`; setup.ertrag.setAttribute('aria-valuetext', setup.ertragAus.value);
+  const karte = $('#s-wiese');
+  for (const f of ['bestand', 'stadium', 'boden']) baueWahl($(`[data-feld="${f}"]`, karte), f, wahl, nachWahl);
+  karte.classList.add('fest');
+  karte.querySelectorAll('button, input').forEach((el) => { el.disabled = true; });
+  if (!$('.wiese-fest', karte)) {
+    const p = document.createElement('p');
+    p.className = 'hinweis wiese-fest';
+    p.textContent = 'Die Wiese ist für den Wettkampf vorgegeben: Alle spielen mit derselben, damit die Punkte vergleichbar sind.';
+    karte.querySelector('h2').after(p);
+  }
+}
+sperreWiese();
 $('.code', setup).hidden = wahl.wetter !== 'zufall';
 zeigeAnlage();
 maschinenBilder();
@@ -508,7 +544,7 @@ setup.addEventListener('submit', (ev) => {
     return;
   }
   const wetterRef = { id: wahl.wetter, code: setup.code.value.trim().toUpperCase() };
-  const einstellungen = { ...wahl, ertrag: Number(setup.ertrag.value), name: setup.name.value.trim(), niveau: niveau() };
+  const einstellungen = { ...wahl, ertrag: Number(setup.ertrag.value), name: setup.name.value.trim(), niveau: niveau(), wieseFest: !!WIESE_FEST };
   if (wahl.siloart === 'belueftung') {
     einstellungen.anlage = { luefter: wahl.anlLuefter, dach: wahl.anlDach, entfeuchter: wahl.anlEntf, box: wahl.anlBox };
   }
@@ -552,7 +588,8 @@ function sterne(res) {
   const [a, b] = SILOARTEN[res.plan.siloart].ziel, ts = res.ernte.ts, heu = res.art === 'heu';
   const [v3, v2] = heu ? [22, 30] : [15, 22]; // Heu hat auf dem Feld unvermeidlich höhere Verluste
   if (res.note >= 5) return 0;
-  if (res.note <= 2 && ts >= a && ts <= b && res.verlustTotal < v3 && res.ernte.asche <= 105) return 3;
+  // Drei Sterne («duftendes Heu») nur ohne Schimmel: Leicht muffiges Heu kann Note 2 haben, ist aber nicht perfekt
+  if (res.note <= 2 && ts >= a && ts <= b && res.verlustTotal < v3 && res.ernte.asche <= 105 && (!heu || res.heu.schimmel === 'kein')) return 3;
   if (res.note <= 3 && res.verlustTotal < v2) return 2;
   return 1;
 }
@@ -574,7 +611,7 @@ function abzeichen(res) {
     if (res.ende === 'brand' || res.ende === 'abbruch') { /* steht oben */ }
     else if (h.temp >= 70) a.push(['Heustock heiss', 'Ab 70 °C: Feuerwehr alarmieren!', true]);
     else if (h.temp >= 60) a.push(['Heustock sehr warm', 'Feuerwehr vorinformieren, alle fünf Stunden messen', true]);
-    else if (h.schimmel !== 'kein') a.push(['Muffig', 'Zu feucht eingelagert', true]);
+    else if (h.schimmel !== 'kein') a.push([h.schimmel === 'stark' ? 'Muffig' : 'Leicht muffig', res.plan.siloart === 'belueftung' ? 'Zu lange feucht im Stock' : 'Zu feucht eingelagert', true]);
   } else {
     if (e.stunden <= 12) a.push(['Blitzsilage', 'In unter 12 h im Silo']);
     if (res.plan.bestand === 'klee' && v.broeckel < 1.6) a.push(['Kleeflüsterer', 'Blätter geschont']);
@@ -670,7 +707,7 @@ function zeigeErgebnis(res, sz, tipp, einstellungen) {
     $('.punkte', $('#ergebnis')).hidden = false;
     if (einstellungen.name) {
       const l = rangliste();
-      l.push({ ...(brand ? { vermerk: 'Brand' } : abbruch ? { vermerk: 'Abbruch' } : {}), name: einstellungen.name, punkte: res.punkte, wetter: sz.name, ts: e.ts, note: res.note, sterne: n, art: res.art, niveau: einstellungen.niveau ?? niveau() });
+      l.push({ ...(brand ? { vermerk: 'Brand' } : abbruch ? { vermerk: 'Abbruch' } : {}), name: einstellungen.name, punkte: res.punkte, wetter: sz.name, ts: e.ts, note: res.note, sterne: n, art: res.art, niveau: einstellungen.niveau ?? niveau(), ertrag: einstellungen.ertrag, wieseFest: !!einstellungen.wieseFest });
       speichereRangliste(l);
     }
   }
@@ -885,7 +922,7 @@ const speichereRangliste = (l) => schreib(localStorage, RL, l);
 function zeigeRangliste() {
   const l = rangliste().sort((a, b) => b.punkte - a.punkte).slice(0, 10);
   $('#rangliste').innerHTML = l.length
-    ? l.map((e) => `<li><span>${esc(e.name)}<small>${niveauGueltig(e.niveau) ? `<span class="niveau-marke ${e.niveau}">${niveauInfo(e.niveau).name}</span> · ` : ''}${e.vermerk ? `<b class="vermerk">${esc(e.vermerk)}</b> · ` : ''}${e.art === 'heu' ? 'Heu' : 'Silage'} · ${esc(e.wetter)} · ${z(e.ts, 0)} % TS · Note ${e.note}</small></span><strong>${e.punkte}</strong></li>`).join('')
+    ? l.map((e) => `<li><span>${esc(e.name)}<small>${niveauGueltig(e.niveau) ? `<span class="niveau-marke ${e.niveau}">${niveauInfo(e.niveau).name}</span> · ` : ''}${e.vermerk ? `<b class="vermerk">${esc(e.vermerk)}</b> · ` : ''}${e.art === 'heu' ? 'Heu' : 'Silage'} · ${esc(e.wetter)} · ${Number.isFinite(e.ertrag) ? `Wiese ${z(e.ertrag, 0)} dt${e.wieseFest ? ' (vorgegeben)' : ''} · ` : ''}${z(e.ts, 0)} % TS · Note ${e.note}</small></span><strong>${e.punkte}</strong></li>`).join('')
     : '<li class="leer">Noch niemand. Gib beim Einsatz einen Namen ein, dann erscheinst du hier.</li>';
 }
 $('#rangliste-leeren').addEventListener('click', () => {

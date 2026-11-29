@@ -105,6 +105,7 @@ export class HeustockSpiel {
   setzeTempo(n) {
     this.tempo = n; this.pause = n === 0;
     this.root.querySelectorAll('.tempo button[data-tempo]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.tempo) === n));
+    this.zeigeLeiste();
     this.lauf();
   }
 
@@ -270,7 +271,8 @@ export class HeustockSpiel {
     const E = ERNSTFALL;
     if (this.sondeAuto) {
       // Einstieg: Die Messung läuft automatisch, mit deutlicher Warnung und Handlungsvorschlag
-      if (zs.temp > 35 && alt.temp <= 35) einmal('warm35-' + Math.floor(seit / 12), `${t}: Das Heu wird warm (über 35 °C)! Jetzt muss der Lüfter laufen.`, true, 'hs.warm');
+      // Im Intervall schaltet die Steuerung über 35 °C selbst ein: dann genügt ein Hinweis ohne Halt
+      if (zs.temp > 35 && alt.temp <= 35) { const selbst = this.e.luefter === 'intervall' && !zs.sperre; einmal('warm35-' + Math.floor(seit / 12), selbst ? `${t}: Das Heu ist warm geworden (über 35 °C). Die Steuerung lässt den Lüfter laufen, bis es wieder kühl ist.` : `${t}: Das Heu wird warm (über 35 °C)! Jetzt muss der Lüfter laufen.`, !selbst, 'hs.warm'); }
       if (zs.temp > 40 && alt.temp <= 40) einmal('warm40-' + Math.floor(seit / 12), `${t}: Über 40 °C im Heustock – so warm darf Heu nie werden. Lüfter auf Dauer stellen.`, true, 'hs.warm');
       if (zs.temp >= E.achtung && alt.temp < E.achtung) einmal('warm45', `${t}: Über ${E.achtung} °C: Gefahr! Lüfter laufen lassen und den Stock im Auge behalten.`, true, 'hs.warm');
       if (zs.temp >= E.vorinfo && alt.temp < E.vorinfo) einmal('warm60', `${t}: Über ${E.vorinfo} °C! Tippe auf «Feuerwehr vorinformieren». Den Stock nicht selbst abtragen.`, true, 'hs.ernstfall');
@@ -285,12 +287,18 @@ export class HeustockSpiel {
     // Luftmenge, Pannen, Lüfter da, zweite Lage
     const ohneLuft = { einfuellen: null, sicherung: `${t}: Der Lüfter steht – die Sicherung ist gefallen! Schalte sie wieder ein.`, stromausfall: `${t}: Stromausfall! Der Lüfter steht, bis der Strom wieder da ist.` }[zs.sperre];
     if (ohneLuft) einmal('sperre-' + zs.sperre, ohneLuft, true);
+    // Die Sicherung kommt nicht von selbst zurück: Der Zeitraffer der Automatik darf nicht darüber hinweglaufen
+    if (zs.sperre === 'sicherung' && this.auto) {
+      this.auto = false; this.root.classList.remove('automatik'); this.setzeTempo(0);
+      this.melde(`${t}: Die Automatik hält an. Schalte zuerst die Sicherung wieder ein.`, true);
+      this.zeigeSteuerung();
+    }
     if (p?.f > 0 && zs.luftAnteil < 0.9 && !this.ampel) einmal('luftwenig', `${t}: Der ${LUEFTER[zs.luefter].name} schafft nur ${z(zs.luftAnteil * 100)} % der Soll-Luftmenge: Der Stock ist zu hoch, zu dicht oder zu nass.${this.eingriffe.includes('luefterHolen') ? ' Stärkeren Lüfter holen oder Höhe wegnehmen?' : ''}`, true, 'hs.luft');
     if (s.nachgeruestet && alt.luefter !== 'stark' && zs.luefter === 'stark') einmal('luefterda', `${t}: Der stärkere Lüfter ist da und läuft: ${z(zs.luftAnteil * 100)} % der Soll-Luftmenge.`, true);
     if (zs.warte && seit === EINGRIFF.nachfuellenAb) einmal('lage2', `${t}: Zwei Belüftungstage sind um. Die zweite Lage (${z(zs.warte.tonnen, 1)} t) wartet noch: Ist die untere Lage angetrocknet, kannst du nachfüllen.`, true, 'hs.nachfuellen');
     // Praxisregel (Auftraggeber, 24.11.2026): nach 24 bis 48 Stunden den ganzen Stock einmal umschichten
     if (seit === UMSCHICHTEN_PRAXIS[0] && this.moeglich('umschichten') && !s.umgeschichtet && zs.temp < ERNSTFALL.vorinfo && !this.abspielen)
-      einmal('umschichten-praxis', `${t}: Seit ${UMSCHICHTEN_PRAXIS[0]} Stunden wird belüftet. In der Praxis schichtet man den ganzen Stock nach ${UMSCHICHTEN_PRAXIS[0]} bis ${UMSCHICHTEN_PRAXIS[1]} Stunden einmal um: Kamine und Nester lösen sich auf, das Heu liegt wieder locker.`, false, 'hs.umschichten');
+      einmal('umschichten-praxis', `${t}: Das Heu liegt seit ${UMSCHICHTEN_PRAXIS[0]} Stunden im Stock. In der Praxis schichtet man den ganzen Stock nach ${UMSCHICHTEN_PRAXIS[0]} bis ${UMSCHICHTEN_PRAXIS[1]} Stunden einmal um: Kamine und Nester lösen sich auf, das Heu liegt wieder locker.`, false, 'hs.umschichten');
     if (s.hauptBei === s.t) einmal('haupt', this.ampel ? `${t}: Das Gröbste ist geschafft – auch die oberste Schicht ist fast trocken. Jetzt nur noch ab und zu belüften.` : `${t}: Haupttrocknung geschafft – auch die oberste Schicht hat 80 % TS (nach ${z(seit)} Stunden). Jetzt nur noch nachbelüften.`, true, 'hs.haupt');
     if (seit === 80 && s.hauptBei == null) einmal('80h', this.ampel ? `${t}: Schon über drei Tage – das Heu sollte jetzt fast trocken sein. Die oberste Schicht ist noch feucht.` : `${t}: 80 Stunden – die Haupttrocknung sollte jetzt vorbei sein (LK Salzburg). Die Abluft ist noch feucht: Oben im Stock ist das Heu noch nicht trocken.`, true);
     if (p?.f > 0 && p.dachK > 1 && !this.gemeldet.has('dach')) einmal('dach', `${t}: Die Sonne wärmt das Dach: Die Zuluft ist ${z(p.dachK, 1)} °C wärmer und nimmt mehr Wasser auf.`, false, 'hs.dach');
@@ -310,6 +318,40 @@ export class HeustockSpiel {
     const ticker = $('.ticker', this.root);
     ticker.prepend(li);
     while (ticker.children.length > 6) ticker.lastChild.remove();
+    // Handy: Die Meldungen stehen weit unten; die letzte steht deshalb auch in der festen Leiste
+    const kurz = $('.hs-leiste-meldung', this.root);
+    if (kurz) { kurz.textContent = text; kurz.classList.toggle('wichtig', wichtig); }
+  }
+
+  // ---------- Handy: feste Leiste unten mit dem, was man am Heustock dauernd braucht. Die Knöpfe lösen dasselbe aus wie
+  // die Schalter weiter oben; «Lüfter» springt zu den Schaltern (oder schaltet die gefallene Sicherung wieder ein).
+  baueLeiste() {
+    const box = $('.hs-leiste-knoepfe', this.root);
+    if (!box) return;
+    const knopf = (art, titel, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hs-lk'; b.dataset.lk = art; b.innerHTML = `<b>${titel}</b><small></small>`; b.onclick = fn; return b; };
+    const k = [this.ruhig ? knopf('schritt1', '+1 h', () => this.schritt(1)) : knopf('lauf', '▶', () => this.setzeTempo(this.pause ? 1 : 0)), knopf('schritt6', '+6 h', () => this.schritt(6)),
+      knopf('luefter', 'Lüfter', () => (this.stock.sicherungAus ? this.handle('sicherung') : $('.hs-steuer', this.root).scrollIntoView({ behavior: 'smooth', block: 'center' })))];
+    if (!this.sondeAuto) k.push(knopf('sonde', 'Sonde', () => this.handle('sonde', { wert: 'alle' })));
+    if (this.eingriffe.includes('umschichten')) k.push(knopf('umschichten', 'Greifer', () => this.handle('umschichten')));
+    box.replaceChildren(...k);
+    $('.hs-leiste-meldung', this.root).textContent = '';
+  }
+  zeigeLeiste() {
+    const box = $('.hs-leiste-knoepfe', this.root);
+    if (!box?.children.length || !this.stock) return;
+    const s = this.stock, setze = (art, fn) => { const b = box.querySelector(`[data-lk="${art}"]`); if (b) fn(b, b.querySelector('b'), b.querySelector('small')); };
+    box.querySelectorAll('button').forEach((b) => { b.disabled = !!this.fertig; });
+    setze('lauf', (b, t, kl) => { t.textContent = this.pause ? '▶' : '❚❚'; kl.textContent = this.pause ? 'Uhr starten' : 'Pause'; b.setAttribute('aria-label', this.pause ? 'Uhr starten' : 'Pause'); });
+    setze('schritt1', (b, t, kl) => { kl.textContent = 'weiter'; });
+    setze('schritt6', (b, t, kl) => { kl.textContent = 'weiter'; });
+    setze('luefter', (b, t, kl) => {
+      const sperre = s.gesperrt();
+      t.textContent = s.sicherungAus ? 'Sicherung' : 'Lüfter';
+      kl.textContent = s.sicherungAus ? 'einschalten' : sperre ? 'steht' : { aus: 'aus', dauer: 'Dauer', intervall: 'Intervall' }[this.e.luefter];
+      b.classList.toggle('achtung', !!sperre || this.e.luefter === 'aus');
+    });
+    setze('sonde', (b, t, kl) => { const g = s.gemessen.t; kl.textContent = g == null ? 'messen' : s.t === g ? 'eben' : `vor ${s.t - g} h`; });
+    setze('umschichten', (b, t, kl) => { kl.textContent = s.umgeschichtet ? `${s.umgeschichtet}× gemacht` : 'mischen'; b.disabled = !!this.fertig || !this.moeglich('umschichten'); });
   }
 
   // ---------- Aufbau
@@ -342,6 +384,7 @@ export class HeustockSpiel {
     r.querySelector('.hs-alarm').onclick = () => this.handle('alarm');
     r.querySelectorAll('.tempo button[data-tempo]').forEach((b) => { b.onclick = () => this.setzeTempo(Number(b.dataset.tempo)); });
     r.querySelectorAll('.tempo button[data-schritt]').forEach((b) => { b.onclick = () => this.schritt(Number(b.dataset.schritt)); });
+    this.baueLeiste();
     this.setzeTempo(0);
     this.zeigeSteuerung();
   }
@@ -367,6 +410,7 @@ export class HeustockSpiel {
       if (art === 'luefterHolen') b.querySelector('small').textContent = this.stock.luefter === 'stark' ? 'starker Lüfter läuft' : this.stock.bestelltBei != null ? `bestellt, läuft in ${this.stock.bestelltBei + NACHRUESTEN.warteStunden - this.stock.t} h` : `läuft nach ${NACHRUESTEN.warteStunden} h, kostet Arbeit`;
     });
     r.querySelector('.hs-sicherung').hidden = !this.stock.sicherungAus;
+    this.zeigeLeiste();
     const wt = this.stock.warte, wEl = r.querySelector('.hs-warte');
     wEl.hidden = !wt;
     if (wt) wEl.textContent = `Zweite Lage wartet locker ausgebreitet neben der Box: ${z(wt.dm * this.stock.flaeche / 1000 / 0.87, 1)} t, unbelüftet. Sie atmet und kann schimmeln, bis sie eingefüllt und belüftet wird.`;
